@@ -79,6 +79,19 @@ class BaseDeDonnees:
 
     def lister_matieres(self) -> list[dict]:
         return self._lire("SELECT * FROM matieres ORDER BY nom")
+    
+    def ajouter_matieres(self, noms: list[str]) -> list[int]:
+        """Ajoute les matières absentes (sans doublon, majuscules ignorées) et renvoie leurs identifiants."""
+        existantes = {m["nom"].lower(): m["id"] for m in self.lister_matieres()}
+        ids = []
+        for nom in (n.strip() for n in noms):
+            if not nom:
+                continue
+            if nom.lower() not in existantes:
+                existantes[nom.lower()] = self.ajouter_matiere(nom)
+            if existantes[nom.lower()] not in ids:
+                ids.append(existantes[nom.lower()])
+        return ids
 
     def ajouter_chapitre(self, matiere_id: int, titre: str, texte: str = "",
                          difficulte: int = 3, ordre: int = 0) -> int:

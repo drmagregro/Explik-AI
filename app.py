@@ -1,3 +1,5 @@
+from datetime import date
+
 import streamlit as st
 
 import config
@@ -7,6 +9,7 @@ from services.erreurs import ErreurService
 from services.images import ServiceImage
 from services.llm import ActionEnAttente, ServiceLLM
 from services.stt import ServiceSTT
+from storage.database import BaseDeDonnees
 
 
 @st.cache_resource
@@ -25,8 +28,78 @@ def obtenir_service_stt() -> ServiceSTT:
 
 
 @st.cache_resource
+def obtenir_base() -> BaseDeDonnees:
+    return BaseDeDonnees()
+
+
+@st.cache_resource
 def obtenir_orchestrateur() -> Orchestrateur:
-    return Orchestrateur(obtenir_service_llm())
+    return Orchestrateur(obtenir_service_llm(), obtenir_base())
+
+
+class QuestionnaireAccueil:
+    """Première connexion : recueille ce dont le coach a besoin pour planifier (tâche 17).
+
+    Affiché à la place du chat tant que la base ne contient pas de profil.
+    Une fois le profil enregistré, il ne revient plus.
+    """
+
+    TYPES_OBJECTIF = ["Examen", "Partiel", "Concours", "Contrôle continu", "Autre"]
+    NIVEAUX = ["Débutant", "Moyen", "Bon", "Très bon"]
+
+    def __init__(self, base: BaseDeDonnees):
+        self.base = base
+
+    def est_necessaire(self) -> bool:
+        return self.base.obtenir_profil() is None
+
+    def afficher(self) -> None:
+        st.title("Bienvenue 👋")
+        st.write("Quelques questions pour que ton coach adapte ses conseils et ton planning. "
+                 "Tu ne les verras qu'une fois.")
+        # st.form : rien n'est envoyé (ni la page relancée) avant le clic sur « Commencer »
+        with st.form("questionnaire_accueil"):
+            prenom = st.text_input("Ton prénom")
+            type_objectif = st.selectbox("Tu prépares…", self.TYPES_OBJECTIF)
+            precision = st.text_input("Lequel exactement ?",
+                                      placeholder="Ex. : partiel de biologie du semestre 1")
+            matieres = st.text_input("Matières à réviser (séparées par des virgules)",
+                                     placeholder="Ex. : Maths, Biologie")
+            gauche, droite = st.columns(2)
+            niveau_actuel = gauche.select_slider("Niveau actuel", self.NIVEAUX, value="Moyen")
+            niveau_vise = droite.select_slider("Niveau visé", self.NIVEAUX, value="Bon")
+            echeance = st.date_input("Date de l'échéance", min_value=date.today(),
+                                     format="DD/MM/YYYY")
+            minutes = st.number_input("Temps disponible par jour (minutes)",
+                                      min_value=10, max_value=480, value=45, step=5)
+            difficultes = st.text_area("Difficultés connues (facultatif)",
+                                       placeholder="Ex. : je confonds mitose et méiose")
+            valide = st.form_submit_button("Commencer", type="primary")
+
+        if valide:
+            self._enregistrer(prenom, type_objectif, precision, matieres, niveau_actuel,
+                              niveau_vise, echeance, minutes, difficultes)
+
+    def _enregistrer(self, prenom: str, type_objectif: str, precision: str, matieres: str,
+                     niveau_actuel: str, niveau_vise: str, echeance: date, minutes: int,
+                     difficultes: str) -> None:
+        noms_matieres = [m.strip() for m in matieres.split(",") if m.strip()]
+        if not prenom.strip() or not precision.strip() or not noms_matieres:
+            st.error("Indique au moins ton prénom, ce que tu prépares et une matière.")
+            return
+        # Les matières d'abord : le profil marque la fin du questionnaire. Si on l'écrivait
+        # en premier et que la suite échouait, le questionnaire ne reviendrait plus.
+        self.base.ajouter_matieres(noms_matieres)
+        self.base.enregistrer_profil(
+            prenom=prenom.strip(),
+            objectif=f"{type_objectif} : {precision.strip()}",
+            niveau_actuel=niveau_actuel,
+            niveau_vise=niveau_vise,
+            echeance=echeance.isoformat(),
+            minutes_par_jour=int(minutes),
+            difficultes=difficultes.strip(),
+        )
+        st.rerun()
 
 
 class InterfaceChat:
@@ -227,6 +300,16 @@ class InterfaceChat:
         self.traiter_saisie()
 
 
-st.set_page_config(page_title="Coach de révision", page_icon="🎓")
-InterfaceChat(obtenir_orchestrateur(), obtenir_service_vision(), ServiceImage(),
-              obtenir_service_stt()).lancer()
+def main() -> None:
+    """Point d'entrée : questionnaire à la première connexion, chat ensuite."""
+    st.set_page_config(page_title="Coach de révision", page_icon="🎓")
+    questionnaire = QuestionnaireAccueil(obtenir_base())
+    if questionnaire.est_necessaire():
+        questionnaire.afficher()
+    else:
+        InterfaceChat(obtenir_orchestrateur(), obtenir_service_vision(), ServiceImage(),
+                      obtenir_service_stt()).lancer()
+
+
+if __name__ == "__main__":
+    main()
