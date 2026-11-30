@@ -1,0 +1,154 @@
+"""Quiz personnalisés (tâche 23) : un QCM tiré du cours, au niveau de l'élève,
+qui vise en priorité ses notions fragiles.
+
+Le modèle écrit les questions, mais c'est le code qui corrige : on compare la lettre
+choisie à la bonne réponse. Une correction fiable, et la même à chaque fois.
+"""
+import json
+import re
+from dataclasses import dataclass, field
+
+import config
+from services.erreurs import ErreurService
+from services.llm import ServiceLLM
+from storage.database import BaseDeDonnees
+
+LETTRES = "ABCD"
+SEUIL_NOTION_FRAGILE = 0.7   # en dessous de 70 % de bonnes réponses, la notion est à retravailler
+
+
+def lire_questions(texte: str) -> list[dict]:
+    """Valide le JSON renvoyé par le modèle. Lève ValueError s'il est inutilisable."""
+    texte = texte.strip()
+    if texte.startswith("```"):   # le modèle ajoute parfois un bloc de code markdown
+        texte = texte.strip("`").removeprefix("json").strip()
+    questions = json.loads(texte)
+    if not isinstance(questions, list) or not questions:
+        raise ValueError("Une liste de questions est attendue.")
+    propres = []
+    for q in questions:
+        if not isinstance(q, dict):
+            raise ValueError("Chaque question doit être un objet.")
+        choix = q.get("choix")
+        bonne = str(q.get("bonne_reponse") or "").strip().upper()[:1]
+        if not str(q.get("question") or "").strip():
+            raise ValueError("Une question est vide.")
+        if not isinstance(choix, list) or len(choix) != 4:
+            raise ValueError("Chaque question doit avoir exactement 4 choix.")
+        if bonne not in LETTRES:
+            raise ValueError("La bonne réponse doit être A, B, C ou D.")
+        propres.append({
+            "question": str(q["question"]).strip(),
+            "choix": [str(c).strip() for c in choix],
+            "bonne_reponse": bonne,
+            "explication": str(q.get("explication") or "").strip(),
+            "notion": str(q.get("notion") or "").strip(),
+        })
+    return propres
+
+
+def lire_lettre(reponse: str) -> str | None:
+    """Trouve la lettre choisie dans la réponse de l'élève : « b », « B) », « je dirais C »."""
+    texte = reponse.strip().upper()
+    if len(texte) == 1 and texte in LETTRES:
+        return texte
+    trouve = re.search(r"\b([A-D])\b", texte)
+    return trouve.group(1) if trouve else None
+
+
+@dataclass
+class Quiz:
+    chapitre_id: int
+    titre: str
+    questions: list[dict]
+    position: int = 0                                     # numéro de la question posée (0 = la 1re)
+    bonnes: int = 0
+    erreurs: list[dict] = field(default_factory=list)     # questions ratées, avec leur notion
+
+    @property
+    def termine(self) -> bool:
+        return self.position >= len(self.questions)
+
+    def question_a_poser(self) -> dict:
+        """La question en cours, SANS la bonne réponse : le modèle ne doit pas la voir avant."""
+        q = self.questions[self.position]
+        return {"numero": self.position + 1, "total": len(self.questions), "question": q["question"],
+                "choix": {lettre: texte for lettre, texte in zip(LETTRES, q["choix"])}}
+
+
+class GestionnaireQuiz:
+    """Crée un quiz personnalisé et corrige les réponses, une question à la fois."""
+
+    def __init__(self, service: ServiceLLM | None = None, base: BaseDeDonnees | None = None):
+        self.service = service or ServiceLLM()
+        self.base = base or BaseDeDonnees()
+        self.quiz: Quiz | None = None   # un seul quiz en cours (l'appli n'a qu'un élève)
+
+    def _demande(self, chapitre: dict, nombre: int) -> str:
+        """Construit la demande : consigne + niveau de l'élève + notions fragiles + cours."""
+        consigne = (config.PROMPTS_DIR / "questions_quiz.md").read_text(encoding="utf-8")
+        profil = self.base.obtenir_profil() or {}
+        fragiles = [n["nom"] for n in self.base.taux_reussite_par_notion(chapitre["id"])
+                    if n["taux_reussite"] is not None and n["taux_reussite"] < SEUIL_NOTION_FRAGILE]
+        return (f"{consigne}\n\n"
+                f"Nombre de questions : {nombre}\n"
+                f"Niveau de l'élève : {profil.get('niveau_actuel') or 'inconnu'} "
+                f"(visé : {profil.get('niveau_vise') or 'inconnu'})\n"
+                f"Difficultés signalées : {profil.get('difficultes') or 'aucune'}\n"
+                f"Notions à cibler en priorité : {', '.join(fragiles) or 'aucune en particulier'}\n"
+                f"Chapitre : {chapitre['titre']}\n"
+                f"<cours>\n{chapitre['texte']}\n</cours>")
+
+    def creer(self, chapitre_id: int, nombre_questions: int = 5) -> dict:
+        """Génère un nouveau quiz et renvoie la première question."""
+        chapitre = self.base.obtenir_chapitre(chapitre_id)
+        if chapitre is None:
+            raise ErreurService(f"Le chapitre {chapitre_id} n'existe pas.")
+        if not chapitre["texte"].strip():
+            raise ErreurService(f"Le chapitre « {chapitre['titre']} » n'a pas de texte de cours.")
+        nombre = max(1, min(int(nombre_questions), 10))
+
+        demande = [{"role": "user", "content": self._demande(chapitre, nombre)}]
+        for essai in (1, 2):   # JSON mal formé : on relance une fois, puis on signale
+            try:
+                questions = lire_questions(self.service.generer(demande).texte)
+                break
+            except ValueError as erreur:   # json.JSONDecodeError en est un
+                if essai == 2:
+                    raise ErreurService("Le modèle n'a pas renvoyé de quiz lisible. "
+                                        "Réessaie dans un instant.") from erreur
+
+        self.quiz = Quiz(chapitre_id, chapitre["titre"], questions[:nombre])
+        return {"chapitre": chapitre["titre"], "question": self.quiz.question_a_poser()}
+
+    def corriger(self, reponse: str) -> dict:
+        """Corrige la réponse à la question en cours et renvoie la suivante, ou le score final."""
+        if self.quiz is None or self.quiz.termine:
+            return {"erreur": "Aucun quiz en cours. Propose d'en créer un avec creer_quiz."}
+        lettre = lire_lettre(reponse)
+        if lettre is None:   # on n'avance pas : la question reste posée
+            return {"erreur": "Réponse non reconnue : demande à l'élève de répondre par A, B, C ou D."}
+
+        quiz = self.quiz
+        q = quiz.questions[quiz.position]
+        correcte = lettre == q["bonne_reponse"]
+        if correcte:
+            quiz.bonnes += 1
+        else:
+            quiz.erreurs.append({"question": q["question"], "notion": q["notion"]})
+        quiz.position += 1
+
+        resultat = {
+            "correcte": correcte,
+            "reponse_eleve": lettre,
+            "bonne_reponse": f"{q['bonne_reponse']}) {q['choix'][LETTRES.index(q['bonne_reponse'])]}",
+            "explication": q["explication"],
+            "notion": q["notion"],
+        }
+        if quiz.termine:
+            notions = sorted({e["notion"] for e in quiz.erreurs if e["notion"]})
+            resultat["fin_du_quiz"] = {"score": f"{quiz.bonnes}/{len(quiz.questions)}",
+                                       "notions_a_revoir": notions}
+        else:
+            resultat["question_suivante"] = quiz.question_a_poser()
+        return resultat
