@@ -48,12 +48,23 @@ def lire_questions(texte: str) -> list[dict]:
 
 
 def lire_lettre(reponse: str) -> str | None:
-    """Trouve la lettre choisie dans la réponse de l'élève : « b », « B) », « je dirais C »."""
-    texte = reponse.strip().upper()
-    if len(texte) == 1 and texte in LETTRES:
-        return texte
-    trouve = re.search(r"\b([A-D])\b", texte)
-    return trouve.group(1) if trouve else None
+    """Trouve la lettre choisie dans la réponse de l'élève, ou None si on ne peut pas trancher.
+
+    Une lettre ne compte que si elle est seule : pas collée à une autre lettre ni à une
+    apostrophe. Ainsi le « c » de « c'est » et le « d » de « d'accord » sont ignorés.
+    - Une majuscule (« B ») est un choix volontaire : elle passe avant les minuscules.
+    - En minuscules, « a » est souvent le verbe avoir (« il a dit b ») : on l'écarte
+      s'il y a une autre lettre.
+    - S'il reste plusieurs lettres différentes (« A ou B ? »), on ne devine pas : None,
+      et l'agent redemande. Une fausse correction fausserait le score.
+    """
+    lettres = re.findall(r"(?<![\w'’])([A-Da-d])(?![\w'’])", reponse)
+    choix = {lettre for lettre in lettres if lettre.isupper()}
+    if not choix:
+        choix = {lettre.upper() for lettre in lettres}
+        if len(choix) > 1:
+            choix.discard("A")
+    return choix.pop() if len(choix) == 1 else None
 
 
 @dataclass
