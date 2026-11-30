@@ -39,6 +39,18 @@ class TestQuiz(unittest.TestCase):
         for texte, attendu in [("b", "B"), ("B)", "B"), ("je dirais C", "C"), ("aucune idée", None)]:
             self.assertEqual(lire_lettre(texte), attendu, texte)
 
+    def test_lettre_dans_une_phrase(self):
+        self.assertEqual(lire_lettre("c'est la b"), "B")
+        self.assertEqual(lire_lettre("d'accord, B"), "B")
+        self.assertEqual(lire_lettre("l'élève a répondu D"), "D")
+        self.assertEqual(lire_lettre("il a dit b"), "B")
+        self.assertEqual(lire_lettre("C’est C"), "C")      # apostrophe typographique
+        self.assertEqual(lire_lettre("c'est a"), "A")
+
+    def test_reponse_ambigue(self):
+        self.assertIsNone(lire_lettre("A ou B ?"))
+        self.assertIsNone(lire_lettre("b ou c, je sais pas"))
+
     def test_json_invalide_refuse(self):
         mauvais = [{"question": "?", "choix": ["a", "b"], "bonne_reponse": "A"}]
         with self.assertRaises(ValueError):
