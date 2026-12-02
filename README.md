@@ -160,7 +160,7 @@ Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
 
 Le schéma montre le coach tel qu'il sera à la soutenance : l'orchestrateur et ses quatre agents (Lecture, Quiz, Suivi, Analyse), les outils de chaque agent, les services qui parlent aux API, le RAG (hors ligne : PDF officiels → morceaux → embeddings → ChromaDB ; en ligne : `rechercher_programme` → passages cités), la grille de correction et la base SQLite. Les outils sensibles sont marqués 🔒 : ils passent par la validation humaine. Les éléments en pointillés ou suivis d'une `*` (agent Analyse, RAG, grille, `chercher_videos`) ne sont pas encore dans le code.
 
-Source du schéma : `docs/architecture.svg` (le PNG est son export). À mettre à jour dès qu'un agent ou un outil change.
+À mettre à jour dès qu'un agent ou un outil change.
 
 - Pour l'orchestrateur, **chaque agent est un outil** (`demander_agent_lecture`, `demander_agent_quiz`, `demander_agent_suivi`, bientôt `demander_agent_analyse`).
 - Le modèle (Groq) **décide** quel outil appeler. C'est **notre code Python** qui l'exécute (`BoiteAOutils.executer`), jamais le modèle.
