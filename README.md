@@ -1,60 +1,40 @@
-# Explik-AI
+# Explik-AI — Coach de révision multi-agent
 
-## Base de données
+Explik-AI est un coach de révision qui s'utilise comme un chat. L'élève lui écrit, lui parle ou lui envoie la photo de son cours. Le coach comprend la demande et la confie au bon **agent spécialisé** : Lecture pour les cours, Quiz pour l'entraînement, Suivi pour le planning. Chaque agent agit avec ses propres **outils**.
 
-Le coach garde en mémoire tout ce qui doit survivre à la fermeture de l'application
-(profil de l'élève, matières, chapitres, notions, objectifs, séances de révision et
-réponses aux quiz) dans une base **SQLite** : un simple fichier, `data/coach.db`,
-sans serveur à installer, grâce au module `sqlite3` inclus dans Python.
-
-- **Création automatique** : la base et ses tables sont créées au premier lancement,
-  à partir du plan décrit dans `storage/schema.sql`. Rien à faire à la main.
-- **Un seul point d'accès** : toutes les lectures et écritures passent par la classe
-  `BaseDeDonnees` (`storage/database.py`). C'est le seul fichier qui contient du SQL,
-  toujours avec des requêtes paramétrées pour se protéger des injections SQL.
-- **Suivi des notions ratées** : chaque réponse à chaque question est enregistrée avec
-  sa notion. C'est ce qui permet au coach de savoir ce que l'élève maîtrise ou non,
-  et de planifier les révisions en conséquence.
-- **Données de test** : `python -m storage.seed` remplit la base avec une élève fictive
-  et un historique de révisions, pour tester l'application sans tout saisir à la main.
-  Attention, cette commande efface la base existante.
-- **Confidentialité** : le dossier `data/` est exclu de Git (`.gitignore`). Les données
-  de l'élève restent sur son ordinateur. Ni la voix ni les photos ne sont stockées :
-  seul le texte utile au suivi est conservé.
-
-## Mémoire de la conversation
-
-Le modèle n'a aucune mémoire : à chaque appel, on lui renvoie le prompt système (lu depuis `prompts/system.md`) suivi de l'historique. C'est ce qui lui permet de se souvenir, par exemple, d'un prénom donné plus tôt.
-
-**Stratégie retenue : garder les N derniers échanges** (`MAX_ECHANGES_HISTORIQUE = 10` dans `config.py`, soit 20 messages). L'historique complet reste affiché dans l'interface, mais seule cette fenêtre est envoyée au modèle (`ServiceLLM.preparer_messages`).
-
-Pourquoi :
-- **Coût et quota** : chaque token envoyé est facturé et compte dans les limites du palier gratuit de Groq. Sans plafond, chaque message coûterait plus cher que le précédent.
-- **Simplicité et fiabilité** : une fenêtre glissante est prévisible et sans appel supplémentaire. Résumer les anciens échanges demanderait un second appel au modèle et risquerait de perdre ou déformer des détails.
-- **Suffisant pour une séance de révision** : 10 échanges couvrent le contexte utile d'une discussion.
-
-Limite : au-delà de 10 échanges, les plus anciens sont oubliés (un prénom donné au tout début peut disparaître). Pour une mémoire plus longue, on pourrait résumer les anciens échanges dans un message.
-
-**Si l'historique dépassait la fenêtre de contexte du modèle**, l'API renverrait une erreur (contexte trop long) ou tronquerait l'entrée, et le modèle perdrait le début de la conversation sans prévenir. La fenêtre glissante évite ce cas, et `MAX_TOKENS` plafonne aussi la longueur des réponses.
-# Explik-AI — Coach de révision
-
-Explik-AI est un assistant de révision qui s'utilise comme ChatGPT : on lui écrit, il répond en gardant le fil de la conversation. À terme, il pourra aussi écouter, parler, lire une photo de cours et agir grâce à plusieurs agents spécialisés (lecture de cours, quiz, suivi du planning).
-
-Projet étudiant réalisé à 4 dans le cadre du cours DIA3, en deux parties :
+Projet étudiant réalisé à 4 dans le cadre du cours DIA3, à Hetic, en deux parties :
 
 1. **Assistant multimodal** : texte, voix (dictée et lecture à voix haute) et images.
-2. **Multi-agent** : un orchestrateur qui délègue à des agents Lecture, Quiz et Suivi, avec validation humaine des actions sensibles et export vers Anki.
+2. **Multi-agent** : un orchestrateur qui délègue à des agents spécialisés, avec validation humaine des actions sensibles et export vers Anki.
+
+La matière visée est **les SVT, du collège au bac**.
+
+---
 
 ## Ce qui fonctionne aujourd'hui
 
-| Fonctionnalité | État |
-|---|---|
-| Chat texte avec historique de conversation | ✅ |
-| Réponses affichées au fil de l'eau (streaming) | ✅ |
-| Bouton « Nouvelle conversation » | ✅ |
-| Prompt système et gestion des longues conversations | 🔜 |
-| Image (vision), dictée (STT), réponse vocale (TTS) | 🔜 |
-| Agents Lecture, Quiz, Suivi et orchestrateur | 🔜 |
+| Fonctionnalité | Ce que ça fait | État |
+|---|---|---|
+| Chat avec historique | On écrit, le coach répond en gardant le fil | ✅ |
+| Streaming | Les réponses directes du modèle s'affichent au fil de l'eau | ✅ |
+| Prompt système et mémoire | Rôle et ton du coach ; seuls les derniers échanges sont envoyés au modèle | ✅ |
+| Questionnaire d'accueil | Prénom, objectif, matières, niveaux, échéance, temps par jour ; profil injecté dans chaque réponse | ✅ |
+| Orchestrateur + 3 agents | L'orchestrateur délègue à **Lecture**, **Quiz** ou **Suivi** | ✅ |
+| Affichage des agents et des outils | Sous chaque réponse, un bloc repliable montre l'agent et les outils appelés | ✅ |
+| Validation humaine | Une action sensible attend un clic « Confirmer » ou « Annuler » | ✅ |
+| Ajout de cours en photo | Une photo de cours devient un chapitre (page Documents ou chat) | ✅ |
+| Vision | L'agent Lecture répond à une question sur une image | ✅ |
+| Dictée (STT) | Message dicté au micro, transcrit par Whisper | ✅ |
+| Fiches de synthèse | Une fiche de révision générée à partir d'un chapitre | ✅ |
+| Flashcards | Cartes question / réponse, révisables dans la page Documents | ✅ |
+| Quiz QCM | QCM adapté au niveau, **corrigé par le code** | ✅ |
+| Base SQLite | Profil, matières, chapitres, notions, contenus, séances | ✅ |
+| Gestion des erreurs | Message clair si la clé, le quota ou le réseau pose problème | ✅ |
+| Réponse vocale (TTS) | Lecture à voix haute en français (edge-tts) | 🔜 |
+| Enregistrement des scores du quiz | Score et erreurs par notion | 🔜 |
+| Export Anki | Fichier `.apkg` des flashcards, après validation | 🔜 |
+| Vidéos YouTube conseillées | Quelques vidéos sur la notion travaillée | 🔜 |
+| RAG sur les programmes officiels de SVT, agent Analyse (argumentation) | Voir « La suite » | 🔜 |
 
 ---
 
@@ -93,7 +73,21 @@ Le fichier `.env` est ignoré par Git : ta clé ne part jamais sur GitHub. Si un
 
 Si la clé manque, l'application s'arrête au lancement avec un message qui explique quoi faire.
 
-### 4. Lancer l'application
+### 4. (Facultatif) Charger des données de test
+
+```bash
+python -m storage.seed
+```
+
+Remplit la base avec une élève fictive, des chapitres et un historique de révisions. **Attention : cette commande efface la base existante.**
+
+Pour revoir le questionnaire d'accueil tout en gardant les chapitres de test, efface seulement le profil :
+
+```bash
+python -c "import sqlite3; c = sqlite3.connect('data/coach.db'); c.execute('DELETE FROM profil'); c.commit()"
+```
+
+### 5. Lancer l'application
 
 ```bash
 streamlit run app.py
@@ -105,50 +99,198 @@ L'application s'ouvre dans le navigateur, sur `http://localhost:8501`.
 
 ## Utilisation
 
-1. Écris ta question dans le champ en bas de la page, puis appuie sur Entrée.
-2. La réponse s'écrit au fur et à mesure.
-3. Tu peux enchaîner les questions : le coach garde le fil de la conversation.
-4. Pour repartir de zéro, clique sur **Nouvelle conversation** dans la barre latérale.
+### Première connexion
 
-Pour tester le service LLM seul, sans interface :
+Un questionnaire demande ton prénom, ce que tu prépares, tes matières, ton niveau, ta date d'examen et ton temps disponible. Le coach s'en sert dans toutes ses réponses. Il ne s'affiche qu'une fois.
+
+### Le chat
+
+- **Écris** ta question, ou **dicte-la** avec le micro.
+- **Joins une photo** avec le trombone. Une photo de cours est enregistrée comme un nouveau chapitre. Pour une photo d'exercice ou de schéma, pose ta question avec : le coach l'explique sans rien enregistrer.
+- Exemples de demandes :
+  - « Ajoute ce cours de SVT » (avec la photo)
+  - « Fais-moi une fiche sur la cellule »
+  - « Des flashcards sur l'ADN »
+  - « Interroge-moi sur les dérivées »
+  - « Combien de jours avant mon examen ? »
+- Sous chaque réponse, le bloc **🤖** montre quel agent a travaillé et quels outils il a appelés.
+- Une **action sensible** (par exemple supprimer un objectif) affiche un encadré : rien ne se passe avant ton clic sur « Confirmer ».
+- **Nouvelle conversation**, dans la barre latérale, efface l'historique.
+
+### Les pages
+
+| Page | Contenu |
+|---|---|
+| **Documents** | Ajouter un cours en photo (une ou plusieurs pages), voir ses chapitres, générer et lire les fiches, générer et réviser les flashcards |
+| **Objectifs** | Les objectifs de révision, leur priorité et leur statut |
+| **Tableau de bord** | Vue d'ensemble de la préparation (en cours de construction) |
+| **Bilans** | Bilans de séance, du jour et de la semaine (en cours de construction) |
+
+### Tester sans interface
 
 ```bash
-python -m services.llm
+python -m services.llm                 # le modèle seul, en streaming
+python -m services.llm --agent         # la boucle agentique avec les outils
+python -m agents.orchestrateur         # le routage vers les agents
+python -m agents.quiz                  # un quiz dans le terminal
 ```
+
+### Lancer les tests
+
+```bash
+python -m unittest tests.test_cours tests.test_fiches tests.test_quiz tests.test_profil
+```
+
+Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
 
 ### ⚠️ Données et confidentialité
 
-Tes messages sont envoyés à **Groq** pour générer les réponses. N'y mets pas d'informations personnelles sensibles. L'application ne stocke pas tes conversations : l'historique est effacé quand tu fermes l'onglet ou cliques sur « Nouvelle conversation ».
+- Tes messages, tes photos et ta voix sont envoyés à **Groq** pour générer les réponses. N'y mets pas d'informations personnelles sensibles.
+- Les photos et la voix ne sont pas stockées : seul le texte utile au suivi est conservé (texte du cours, notions, résultats).
+- Les données restent sur ton ordinateur, dans `data/coach.db`, exclu de Git.
+- La conversation n'est pas enregistrée : elle est effacée quand tu fermes l'onglet ou cliques sur « Nouvelle conversation ».
 
 ---
 
 ## Architecture
 
-Règle centrale : **l'interface ne parle jamais directement aux API**. Seuls les fichiers de `services/` appellent les providers. Changer de provider ou de modèle ne touche donc que `services/` et `config.py`.
+### Le système multi-agent
+
+```
+Élève ──► Interface Streamlit ──► Orchestrateur
+                                     │  comprend la demande et choisit l'agent
+              ┌──────────────────────┼──────────────────────┐
+              ▼                      ▼                      ▼
+          Lecture                  Quiz                   Suivi
+   cours, photo, fiches,      QCM corrigés par       profil, objectifs,
+   flashcards                 le code                progression
+              └──────────────────────┼──────────────────────┘
+                                     ▼
+                         Base SQLite (data/coach.db)
+```
+
+- Pour l'orchestrateur, **chaque agent est un outil** (`demander_agent_lecture`, `demander_agent_quiz`, `demander_agent_suivi`).
+- Le modèle (Groq) **décide** quel outil appeler. C'est **notre code Python** qui l'exécute (`BoiteAOutils.executer`), jamais le modèle.
+- Chaque agent a son prompt (`prompts/*.md`) et seulement les outils dont il a besoin.
+- La boucle agentique est limitée à `MAX_TOURS_AGENT = 5` appels d'outils.
+
+### Validation humaine
+
+Un outil irréversible est marqué `sensible=True`. La boucle ne l'exécute jamais d'elle-même : elle se met en pause, l'interface affiche un résumé de l'action, et l'outil ne tourne qu'après le clic de l'élève. L'agent Lecture, qui lit du contenu venu de l'extérieur (photos, cours), n'a **aucun** outil sensible.
+
+### Photos de cours
+
+Le modèle de l'orchestrateur ne lit pas les images. L'interface envoie donc le texte avec la mention `[Photo jointe]` et dépose la photo dans `PHOTO_JOINTE` (une `ContextVar`, séparée pour chaque session). L'agent Lecture la récupère avec ses outils `importer_cours` et `analyser_photo`. Le texte lu sur une photo est toujours traité comme une **donnée**, jamais comme une instruction.
+
+### Règle des couches
+
+**L'interface ne parle jamais directement aux API.** Seuls les fichiers de `services/` appellent les providers. Changer de provider ou de modèle ne touche donc que `services/` et `config.py`.
+
+| Couche | Dossier | Rôle |
+|---|---|---|
+| Interface | `app.py`, `pages/` | Affiche et récupère les saisies, aucun appel API |
+| Agents | `agents/` | Décident quoi faire et quel outil appeler |
+| Outils | `tools/` | Décrivent les fonctions du coach au modèle (JSON Schema) |
+| Métier | `coach/` | Fiches, flashcards, quiz, import de cours |
+| Services | `services/` | Seuls fichiers qui parlent à Groq (texte, vision, Whisper) |
+| Stockage | `storage/` | Seul fichier qui contient du SQL |
+| Consignes | `prompts/` | Tous les prompts, en markdown |
+
+### Arborescence
 
 ```
 Explik-AI/
-├── app.py              Interface Streamlit (chat), aucun appel API direct
-├── config.py           Modèle, paramètres, lecture des clés depuis .env
+├── app.py                  Questionnaire d'accueil + chat
+├── config.py               Modèles, paramètres, lecture des clés depuis .env
+├── pages/
+│   ├── 1_objectifs.py      Objectifs de révision
+│   ├── 2_tableau_de_bord.py
+│   ├── 3_bilans.py
+│   └── 4_documents.py      Ajout de cours, fiches, flashcards
+├── agents/
+│   ├── __init__.py         Classe Agent, agent présenté comme outil, étapes affichées
+│   ├── orchestrateur.py    Comprend la demande et délègue
+│   ├── lecture.py          Cours, photos, fiches, flashcards
+│   ├── quiz.py             QCM et correction
+│   └── suivi.py            Profil, objectifs, progression
+├── tools/
+│   ├── __init__.py         Outils du coach, validation humaine
+│   ├── contenus.py         Outils fiche et flashcards
+│   └── cours.py            Outils importer_cours et analyser_photo
+├── coach/
+│   ├── contenus.py         Génération des fiches et flashcards
+│   ├── cours.py            Photo de cours -> chapitre
+│   └── quiz.py             QCM générés, corrigés par le code
 ├── services/
-│   └── llm.py          Seul point d'accès au modèle de texte (Groq)
+│   ├── llm.py              Texte, vision, streaming, boucle agentique
+│   ├── stt.py              Dictée (Whisper)
+│   ├── images.py           Préparation des photos
+│   └── erreurs.py          Messages d'erreur clairs
+├── storage/
+│   ├── schema.sql          Toutes les tables
+│   ├── database.py         Accès à la base (requêtes paramétrées)
+│   └── seed.py             Données de test
+├── prompts/                system, orchestrateur, profil, lecture, quiz, suivi,
+│                           fiches, flashcards, questions_quiz, import_cours
+├── tests/                  Tests sans appel réseau
+├── data/                   Base SQLite (hors Git)
 ├── requirements.txt
-└── .env.example        Modèle du fichier .env (sans valeurs)
+└── .env.example            Modèle du fichier .env (sans valeurs)
 ```
 
-Dossiers prévus pour la suite : `pages/`, `agents/`, `tools/`, `coach/`, `storage/`, `prompts/`, `docs/`.
+---
+
+## Base de données
+
+Le coach garde en mémoire tout ce qui doit survivre à la fermeture de l'application : profil de l'élève, matières, chapitres, notions, contenus (fiches, flashcards), objectifs, séances de révision et réponses. Elle est stockée dans une base **SQLite** : un simple fichier, `data/coach.db`, sans serveur à installer, grâce au module `sqlite3` inclus dans Python.
+
+- **Création automatique** : la base et ses tables sont créées au premier lancement, à partir de `storage/schema.sql`.
+- **Un seul point d'accès** : toutes les lectures et écritures passent par la classe `BaseDeDonnees` (`storage/database.py`). C'est le seul fichier qui contient du SQL, toujours avec des requêtes paramétrées pour se protéger des injections SQL.
+- **Suivi des notions** : chaque réponse est enregistrée avec sa notion. C'est ce qui permet au coach de savoir ce que l'élève maîtrise ou non.
+
+---
+
+## Mémoire de la conversation
+
+Le modèle n'a aucune mémoire : à chaque appel, on lui renvoie le prompt système suivi de l'historique. C'est ce qui lui permet de se souvenir, par exemple, d'un prénom donné plus tôt.
+
+Elle fonctionne en trois niveaux :
+
+1. **L'historique affiché** vit dans `st.session_state` : Streamlit ré-exécute tout le script à chaque interaction, et `session_state` est ce qui survit entre deux exécutions.
+2. **Le modèle ne reçoit que les N derniers échanges** (`MAX_ECHANGES_HISTORIQUE` dans `config.py`), via `ServiceLLM.preparer_messages`. Une fenêtre glissante est prévisible, sans appel supplémentaire, et limite les tokens consommés sur le palier gratuit de Groq. Résumer les anciens échanges demanderait un second appel et risquerait de déformer des détails.
+3. **Un agent ne reçoit que les 3 derniers échanges** (`CONTEXTE_AGENT_ECHANGES`) et la consigne de l'orchestrateur : juste assez pour garder le fil, par exemple corriger la question de quiz posée au message précédent.
+
+Le profil de l'élève, lui, n'est pas dans l'historique. Il est relu en base et ajouté au prompt de l'orchestrateur à chaque message (`prompts/profil.md`).
+
+**Limite :** au-delà de la fenêtre, les échanges les plus anciens sont oubliés. Si l'historique dépassait la fenêtre de contexte du modèle, l'API renverrait une erreur ou le modèle perdrait le début de la conversation sans prévenir. La fenêtre glissante évite ce cas, et `MAX_TOKENS` plafonne la longueur des réponses.
+
+---
 
 ## Choix techniques
 
 | Choix | Raison |
 |---|---|
 | **Groq** comme provider | Très rapide, palier gratuit, API compatible OpenAI |
-| **Modèle `openai/gpt-oss-120b`** | Bonne qualité en français ; `reasoning_effort="low"` pour limiter la latence |
-| **`temperature = 0`** | Réponses stables et reproductibles, adaptées à un coach qui explique des notions |
+| **`openai/gpt-oss-120b`** pour le texte et les agents | Bonne qualité en français, supporte le tool calling ; `reasoning_effort="low"` pour limiter la latence |
+| **`qwen/qwen3.8-27b`** pour la vision | Lit les photos de cours et les schémas |
+| **`whisper-large-v3-turbo`** pour la dictée | Transcription rapide en français |
+| **`temperature = 0.7`** | Des explications et des questions variées ; `0` pour recopier une photo de cours, où on veut de la fidélité |
 | **`max_completion_tokens = 1024`** | Plafonne la longueur des réponses et la consommation du palier gratuit |
-| **Service sans état** | `ServiceLLM` reçoit toute la conversation à chaque appel : le modèle n'a pas de mémoire propre |
-| **Streaming** | `generer_stream()` renvoie la réponse morceau par morceau ; `st.write_stream` l'affiche et renvoie le texte complet, qui seul est ajouté à l'historique |
-| **Historique dans `st.session_state`** | Streamlit ré-exécute tout le script à chaque interaction ; `session_state` est ce qui survit entre deux exécutions |
+| **Notes calculées par le code** | Le modèle propose les questions, le code corrige : une note n'est jamais inventée |
+| **Sortie JSON validée** | Fiches, flashcards, quiz et import de cours : le JSON du modèle est vérifié, et relancé une fois s'il est mal formé |
+| **Service sans état** | `ServiceLLM` reçoit toute la conversation à chaque appel |
+| **Prompts en markdown** | Modifiables sans toucher au code, relus à chaque appel |
+
+---
+
+## La suite
+
+- **MVP** : réponse vocale (edge-tts), enregistrement des scores, export Anki, vidéos YouTube conseillées, protection contre l'injection de prompt, avertissement RGPD.
+- **Après le MVP** :
+  - un **RAG** sur les programmes officiels de SVT (collège et lycée), avec citation des sources ;
+  - un agent **Analyse** pour les questions d'analyse de documents et d'argumentation, corrigées avec une grille de critères ;
+  - un suivi par compétences ;
+  - un thème sombre.
 
 ---
 
@@ -156,10 +298,12 @@ Dossiers prévus pour la suite : `pages/`, `agents/`, `tools/`, `coach/`, `stora
 
 ### Règles du projet
 
-- `app.py` et `pages/` n'importent jamais `groq`, `openai` ou `together`. Ils passent uniquement par `services/`, `agents/` ou `coach/`.
+- `app.py` et `pages/` n'importent jamais `groq` ou `openai`. Ils passent uniquement par `services/`, `agents/` ou `coach/`.
 - Noms de modèles et clés : **uniquement** dans `config.py` et `.env`.
 - Les prompts vivent dans `prompts/*.md`, jamais dans une chaîne Python.
-- `data/` (cours, voix, photos) ne doit jamais être commité.
+- Le texte d'un cours, d'une photo ou d'un document est une **donnée**, jamais une instruction.
+- L'agent Lecture n'a jamais d'outil sensible.
+- `data/` (base, cours, photos) ne doit jamais être commité.
 
 ### Workflow Git
 
@@ -171,12 +315,13 @@ feature/<nom>        une branche par fonctionnalité, créée depuis dev
 
 1. Créer sa branche depuis `dev` à jour :
    ```bash
-   git checkout dev && git pull && git switch -c < nom de la branche >
+   git checkout dev && git pull && git switch -c feature/<nom>
    ```
-2. Faire des petits commits, avec le format `feature: …` ou `fix: …`.
+2. Faire des petits commits, en anglais, au format `feature: …` ou `fix: …`.
 3. Récupérer `dev` chaque jour (`git pull origin dev`) pour voir les conflits tôt.
 4. Quand la validation de l'étape passe, ouvrir une Pull Request vers `dev`, relue par un autre membre.
-5. Merger le jour même : une branche qui vit plus de 3 jours devient une source de conflits.
+5. Le relecteur approuve, l'auteur merge avec « Create a merge commit ».
+6. Merger vite : une branche qui vit plus de 3 jours devient une source de conflits.
 
 ## Licence
 

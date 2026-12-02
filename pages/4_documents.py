@@ -2,6 +2,7 @@ import time
 
 import streamlit as st
 
+from coach.anki import construire_paquet
 from coach.contenus import GenerateurContenus
 from coach.cours import ImportateurCours
 from services.erreurs import ErreurService
@@ -170,3 +171,7 @@ for matiere in matieres:
             if cartes:
                 st.caption("Générées par une IA à partir de ton cours : relis-les avant de t'y fier.")
                 afficher_revision(chapitre["id"], cartes)
+                deck = f"{matiere['nom']}::{chapitre['titre']}"
+                st.download_button(f"Exporter vers Anki ({len(cartes)} cartes, deck « {deck} »)",
+                                   construire_paquet(deck, cartes), file_name=f"{chapitre['titre']}.apkg",
+                                   mime="application/octet-stream", key=f"anki_{chapitre['id']}")
