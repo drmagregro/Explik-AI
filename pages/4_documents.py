@@ -58,6 +58,10 @@ def afficher_ajout_cours() -> None:
                 return
         st.success(f"Chapitre « {chapitre['titre']} » ajouté en {chapitre['matiere']}. "
                    f"Notions : {', '.join(chapitre['notions']) or 'aucune'}.")
+        if chapitre["consignes_ignorees"]:
+            st.warning("🛡️ Ce cours contient une phrase qui ressemble à une consigne donnée au "
+                       "coach. Elle est gardée comme du texte, mais le coach ne lui obéira pas : "
+                       + " ; ".join(chapitre["consignes_ignorees"]))
         if chapitre["passages_incertains"]:
             st.warning("Passages difficiles à lire, à vérifier dans ton cours : "
                        + " ; ".join(chapitre["passages_incertains"]))

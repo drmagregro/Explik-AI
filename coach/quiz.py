@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass, field
 
 import config
+from coach.securite import encadrer
 from services.erreurs import ErreurService
 from services.llm import ServiceLLM
 from storage.database import BaseDeDonnees
@@ -108,7 +109,7 @@ class GestionnaireQuiz:
                 f"Difficultés signalées : {profil.get('difficultes') or 'aucune'}\n"
                 f"Notions à cibler en priorité : {', '.join(fragiles) or 'aucune en particulier'}\n"
                 f"Chapitre : {chapitre['titre']}\n"
-                f"<cours>\n{chapitre['texte']}\n</cours>")
+                f"{encadrer(chapitre['texte'])}")   # donnée, jamais une consigne (tâche 43)
 
     def creer(self, chapitre_id: int, nombre_questions: int = 5) -> dict:
         """Génère un nouveau quiz et renvoie la première question."""
