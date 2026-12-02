@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1180" width="1800" height="1180" font-family="Helvetica Neue, Arial, sans-serif">
+<defs>
+<marker id="a_g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker>
+<marker id="as_g" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker>
+<marker id="a_r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+<marker id="as_r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="1800" height="1180" fill="#ffffff"/>
+<rect x="80" y="30" width="280" height="60" rx="30" fill="#f3f4f6" stroke="#6b7280" stroke-width="2"/>
+<text x="220.0" y="54.5" font-size="16" font-weight="700" fill="#1f2340" text-anchor="middle" >👩‍🎓 Élève</text>
+<text x="220.0" y="75.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >texte · voix · photo</text>
+<path d="M 220 90 L 220 130" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="80" y="130" width="900" height="90" rx="12" fill="#f9fafb" stroke="#6b7280" stroke-width="2"/>
+<text x="530.0" y="180.0" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" ></text>
+<text x="530" y="154" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >Interface Streamlit — app.py · pages/</text>
+<text x="530" y="180" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >Chat · Objectifs · Tableau de bord · Bilans · Documents — aucun appel API</text>
+<text x="530" y="204" font-size="14" font-weight="700" fill="#dc2626" text-anchor="middle" >✋ Validation humaine : résumé de l&#x27;action 🔒 → Confirmer / Annuler</text>
+<path d="M 530 220 L 530 270" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="280" y="270" width="500" height="70" rx="12" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2"/>
+<text x="530.0" y="299.5" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >🧭 Orchestrateur</text>
+<text x="530.0" y="320.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >comprend la demande, choisit l&#x27;agent (outils demander_agent_*)</text>
+<rect x="70" y="365" width="920" height="430" rx="14" fill="#fafafa" stroke="#d1d5db" stroke-width="2"/>
+<text x="85" y="780" font-size="14" font-weight="700" fill="#6b7280" text-anchor="start" >Agents — agents/ · boucle agentique limitée à 5 appels d&#x27;outils</text>
+<path d="M 530 340 L 530 380" fill="none" stroke="#4b5563" stroke-width="2.2"/>
+<path d="M 300 380 L 760 380" fill="none" stroke="#4b5563" stroke-width="2.2"/>
+<path d="M 300 380 L 300 405" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 760 380 L 760 405" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 530 380 L 530 655" fill="none" stroke="#4b5563" stroke-width="2.2"/>
+<path d="M 530 655 L 512 655" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 530 655 L 548 655" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="80" y="405" width="430" height="150" rx="12" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text x="295.0" y="443.0" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >📖 Lecture</text>
+<text x="295.0" y="464.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >lister_chapitres · lire_chapitre</text>
+<text x="295.0" y="485.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >importer_cours · analyser_photo</text>
+<text x="295.0" y="506.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >generer_fiche · generer_flashcards</text>
+<text x="295.0" y="527.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >chercher_videos* · rechercher_programme*</text>
+<rect x="550" y="405" width="430" height="150" rx="12" fill="#fdf2f8" stroke="#f472b6" stroke-width="2"/>
+<text x="765.0" y="443.0" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >❓ Quiz</text>
+<text x="765.0" y="464.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >obtenir_profil · lister_chapitres</text>
+<text x="765.0" y="485.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >lire_chapitre · notions_a_revoir</text>
+<text x="765.0" y="506.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >creer_quiz · corriger_reponse</text>
+<text x="765.0" y="527.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >rechercher_programme*</text>
+<rect x="80" y="580" width="430" height="150" rx="12" fill="#f7fee7" stroke="#84cc16" stroke-width="2"/>
+<text x="295.0" y="618.0" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >📈 Suivi</text>
+<text x="295.0" y="639.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >date_du_jour · obtenir_profil</text>
+<text x="295.0" y="660.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >lister_objectifs · lister_chapitres</text>
+<text x="295.0" y="681.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >notions_a_revoir</text>
+<text x="295.0" y="702.0" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >🔒 supprimer_objectif · 🔒 exporter_anki</text>
+<rect x="550" y="580" width="430" height="150" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="765.0" y="628.5" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >🔬 Analyse (à venir)</text>
+<text x="765.0" y="649.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >rechercher_programme*</text>
+<text x="765.0" y="670.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >corriger_argumentation*</text>
+<text x="765.0" y="691.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >modes « Montre-moi » et « Corrige-moi »</text>
+<path d="M 80 655 L 45 655 L 45 175 L 80 175" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="3 6" marker-start="url(#as_r)" marker-end="url(#a_r)"/>
+<text transform="translate(30 415) rotate(-90)" font-size="13" font-weight="700" fill="#dc2626" text-anchor="middle">outil sensible 🔒 : pause → clic de l'élève</text>
+<path d="M 530 795 L 530 830" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="80" y="830" width="900" height="115" rx="12" fill="#f9fafb" stroke="#6b7280" stroke-width="2"/>
+<text x="530.0" y="892.5" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" ></text>
+<text x="530" y="855" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >Métier — coach/</text>
+<text x="530" y="876" font-size="13" font-weight="400" fill="#6b7280" text-anchor="middle" >les notes sont calculées par le code, jamais par le modèle</text>
+<rect x="100" y="892" width="290" height="42" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+<text x="245.0" y="918.0" font-size="14" font-weight="700" fill="#1f2340" text-anchor="middle" >contenus · cours · anki</text>
+<rect x="405" y="892" width="270" height="42" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+<text x="540.0" y="918.0" font-size="14" font-weight="700" fill="#1f2340" text-anchor="middle" >quiz (QCM corrigés)</text>
+<rect x="690" y="892" width="275" height="42" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="827.5" y="918.0" font-size="14" font-weight="700" fill="#1f2340" text-anchor="middle" >grille* (5 critères → /20)</text>
+<path d="M 530 945 L 530 990" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M330 1010 v100 a200 24 0 0 0 400 0 v-100" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<ellipse cx="530" cy="1010" rx="200" ry="24" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+<text x="530" y="1018" font-size="16" font-weight="700" fill="#1f2340" text-anchor="middle" >🗄️ SQLite — data/coach.db</text>
+<text x="530" y="1052" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >profil · matières · chapitres · notions · contenus</text>
+<text x="530" y="1072" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >objectifs · séances · réponses · répétitions</text>
+<text x="530" y="1092" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >résultats par critère*</text>
+<path d="M 530 990 L 530 986" fill="none" stroke="#4b5563" stroke-width="2.2"/>
+<rect x="1040" y="30" width="700" height="85" rx="12" fill="#f9fafb" stroke="#d1d5db" stroke-width="2"/>
+<text x="1060" y="58" font-size="14" font-weight="700" fill="#6b7280" text-anchor="start" >Légende</text>
+<text x="1060" y="82" font-size="13" font-weight="400" fill="#374151" text-anchor="start" >🔒 outil sensible : exécuté seulement après le clic de l&#x27;élève</text>
+<text x="1060" y="103" font-size="13" font-weight="400" fill="#374151" text-anchor="start" >pointillés et *  = prévu pour la soutenance (sprint 5), pas encore dans le code</text>
+<path d="M 980 175 L 1380 175 L 1380 380" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<text x="1010" y="165" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start" >micro · lecture vocale</text>
+<path d="M 990 450 L 1040 450" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="1040" y="380" width="700" height="120" rx="12" fill="#f9fafb" stroke="#6b7280" stroke-width="2"/>
+<text x="1060" y="405" font-size="17" font-weight="700" fill="#1f2340" text-anchor="start" >Services — services/</text>
+<text x="1250" y="405" font-size="13" font-weight="400" fill="#6b7280" text-anchor="start" >seuls fichiers qui parlent aux API</text>
+<rect x="1060" y="420" width="200" height="66" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+<text x="1160.0" y="447.5" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >llm.py</text>
+<text x="1160.0" y="468.5" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >texte · vision · outils</text>
+<rect x="1280" y="420" width="200" height="66" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+<text x="1380.0" y="447.5" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >stt.py</text>
+<text x="1380.0" y="468.5" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >voix → texte</text>
+<rect x="1500" y="420" width="220" height="66" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>
+<text x="1610.0" y="447.5" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >tts.py</text>
+<text x="1610.0" y="468.5" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >texte → voix</text>
+<rect x="1040" y="545" width="440" height="70" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="1260.0" y="574.5" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >☁️ Groq</text>
+<text x="1260.0" y="595.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >LLM · vision · Whisper</text>
+<rect x="1500" y="545" width="240" height="70" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="1620.0" y="574.5" font-size="17" font-weight="700" fill="#1f2340" text-anchor="middle" >☁️ Microsoft</text>
+<text x="1620.0" y="595.5" font-size="14" font-weight="400" fill="#374151" text-anchor="middle" >edge-tts · voix française</text>
+<path d="M 1160 486 L 1160 545" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 1380 486 L 1380 545" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 1610 486 L 1610 545" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="1040" y="685" width="700" height="440" rx="14" fill="#fafafa" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1060" y="712" font-size="17" font-weight="700" fill="#6b7280" text-anchor="start" >RAG programmes SVT — rag/ (à venir)</text>
+<rect x="1060" y="730" width="660" height="170" rx="10" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1075" y="755" font-size="13" font-weight="700" fill="#374151" text-anchor="start" >En ligne : à chaque question, via l&#x27;outil rechercher_programme(requête, niveau, type)</text>
+<path d="M 990 770 L 1060 770" fill="none" stroke="#4b5563" stroke-width="2.2" marker-start="url(#as_g)" marker-end="url(#a_g)"/>
+<rect x="1075" y="790" width="290" height="80" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1220.0" y="814.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >Recherche hybride</text>
+<text x="1220.0" y="835.0" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >sens (ChromaDB) + mots-clés (BM25)</text>
+<text x="1220.0" y="856.0" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >fusion RRF</text>
+<rect x="1405" y="790" width="300" height="80" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1555.0" y="814.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >4 à 6 passages</text>
+<text x="1555.0" y="835.0" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >sourcés, avec la page</text>
+<text x="1555.0" y="856.0" font-size="13" font-weight="400" fill="#374151" text-anchor="middle" >cités dans la réponse</text>
+<path d="M 1365 830 L 1405 830" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<rect x="1060" y="925" width="660" height="180" rx="10" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1075" y="950" font-size="13" font-weight="700" fill="#374151" text-anchor="start" >Hors ligne : python -m scripts.indexer</text>
+<rect x="1075" y="975" width="140" height="100" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1145.0" y="1009.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >PDF officiels</text>
+<text x="1145.0" y="1030.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >programmes, sujets</text>
+<text x="1145.0" y="1051.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >data/sources/</text>
+<rect x="1243" y="975" width="140" height="100" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1313.0" y="1009.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >Morceaux</text>
+<text x="1313.0" y="1030.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >300–500 mots</text>
+<text x="1313.0" y="1051.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >+ niveau, thème, page</text>
+<rect x="1411" y="975" width="140" height="100" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1481.0" y="1009.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >Embeddings</text>
+<text x="1481.0" y="1030.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >locaux</text>
+<text x="1481.0" y="1051.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >sentence-transformers</text>
+<rect x="1579" y="975" width="140" height="100" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1649.0" y="1009.0" font-size="15" font-weight="700" fill="#1f2340" text-anchor="middle" >ChromaDB</text>
+<text x="1649.0" y="1030.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >persistant</text>
+<text x="1649.0" y="1051.0" font-size="12" font-weight="400" fill="#374151" text-anchor="middle" >data/index/</text>
+<path d="M 1215 1025 L 1243 1025" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 1383 1025 L 1411 1025" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 1551 1025 L 1579 1025" fill="none" stroke="#4b5563" stroke-width="2.2" marker-end="url(#a_g)"/>
+<path d="M 1649 975 L 1649 912 L 1215 912 L 1215 870" fill="none" stroke="#4b5563" stroke-width="2.2" stroke-dasharray="3 6" marker-end="url(#a_g)"/>
+<text x="1430" y="905" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle" >lecture de l&#x27;index</text>
+</svg>
