@@ -57,6 +57,8 @@ class ReponseAgent:
     tours: int
     tokens_total: int
     en_attente: ActionEnAttente | None = None   # rempli quand la boucle s'est mise en pause
+    agent: str | None = None    # l'agent qui a produit cette réponse, quand elle vient d'une délégation
+    etapes: list = field(default_factory=list)   # agents.Etape, pour l'affichage (rempli par l'orchestrateur)
 
 
 class ServiceLLM:

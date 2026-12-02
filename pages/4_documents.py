@@ -4,7 +4,9 @@ import streamlit as st
 
 from coach.anki import construire_paquet
 from coach.contenus import GenerateurContenus
+from coach.cours import ImportateurCours
 from services.erreurs import ErreurService
+from services.images import ServiceImage
 from storage.database import BaseDeDonnees
 
 
@@ -16,6 +18,49 @@ def obtenir_base() -> BaseDeDonnees:
 @st.cache_resource
 def obtenir_generateur() -> GenerateurContenus:
     return GenerateurContenus(base=obtenir_base())
+
+
+@st.cache_resource
+def obtenir_importateur() -> ImportateurCours:
+    return ImportateurCours(base=obtenir_base())
+
+
+NOUVELLE_MATIERE = "Nouvelle matière…"
+
+
+def afficher_ajout_cours() -> None:
+    """Zone « Ajouter un cours » : des photos de pages deviennent un chapitre (tâche 20)."""
+    with st.expander("➕ Ajouter un cours", expanded=not base.lister_chapitres()):
+        # st.form : rien n'est envoyé au modèle avant le clic sur « Enregistrer »
+        with st.form("ajout_cours", clear_on_submit=True):
+            noms = [m["nom"] for m in base.lister_matieres()]
+            choix = st.selectbox("Matière", noms + [NOUVELLE_MATIERE])
+            nouvelle = st.text_input("Nom de la nouvelle matière",
+                                     help="Seulement si tu as choisi « Nouvelle matière… ».")
+            titre = st.text_input("Titre du chapitre (facultatif)",
+                                  placeholder="Laisse vide pour reprendre le titre de la photo")
+            photos = st.file_uploader("Photos des pages, dans l'ordre",
+                                      type=ServiceImage.FORMATS_ACCEPTES,
+                                      accept_multiple_files=True)
+            envoye = st.form_submit_button("Enregistrer", type="primary")
+        if not envoye:
+            return
+        matiere = nouvelle if choix == NOUVELLE_MATIERE else choix
+        if not photos or not matiere.strip():
+            st.error("Choisis une matière et ajoute au moins une photo.")
+            return
+        with st.spinner("Lecture du cours…"):
+            try:
+                images = [ServiceImage().preparer(photo.getvalue()) for photo in photos]
+                chapitre = obtenir_importateur().importer(images, matiere, titre)
+            except ErreurService as erreur:
+                st.error(str(erreur))
+                return
+        st.success(f"Chapitre « {chapitre['titre']} » ajouté en {chapitre['matiere']}. "
+                   f"Notions : {', '.join(chapitre['notions']) or 'aucune'}.")
+        if chapitre["passages_incertains"]:
+            st.warning("Passages difficiles à lire, à vérifier dans ton cours : "
+                       + " ; ".join(chapitre["passages_incertains"]))
 
 
 def demarrer_revision(chapitre_id: int, cartes: list[dict]) -> None:
@@ -71,14 +116,16 @@ st.set_page_config(page_title="Documents", page_icon="📚")
 st.title("Documents")
 st.write(
     "Tes cours classés par matière et par chapitre. "
-    "Bientôt, tu pourras y importer tes PDF et photos de cours."
+    "Ajoute un cours en photo : le coach le lit et en fait un chapitre."
 )
 
 base = obtenir_base()
+afficher_ajout_cours()   # avant la liste : un chapitre ajouté y apparaît tout de suite
 matieres = base.lister_matieres()
 
 if not matieres:
-    st.info("Aucune matière pour l'instant. Lance `python -m storage.seed` pour charger des données de test.")
+    st.info("Aucune matière pour l'instant. Ajoute un cours ci-dessus, "
+            "ou lance `python -m storage.seed` pour charger des données de test.")
 
 for matiere in matieres:
     st.subheader(matiere["nom"])
