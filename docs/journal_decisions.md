@@ -41,14 +41,14 @@ Ce journal garde la trace des choix du projet : ce qu'on a décidé, ce qu'on a 
 - **Résultat** : fonctionne. À compléter : un cas où le plafond de 5 a bloqué une demande.
 
 ### 2026-11-14 · Orchestrateur : chaque agent est un outil
-- **Auteur** : drmagregro
+- **Auteur** : Matteo
 - **Décision** : pour l'orchestrateur, chaque agent est un outil `demander_agent_<nom>`. Chaque agent a son propre prompt (`prompts/*.md`) et seulement les outils dont il a besoin.
 - **Alternatives envisagées** : un seul agent avec tous les outils ; un routage par mots-clés dans le code.
 - **Raison** : un agent avec peu d'outils choisit mieux, et ajouter un agent (Analyse, bientôt) ne demande qu'un outil de plus. C'est le modèle qui comprend la demande, pas une liste de règles.
 - **Résultat** : l'orchestrateur délègue à Lecture, Quiz et Suivi, et l'interface affiche quel agent a travaillé (tâche 42).
 
 ### 2026-11-15 · Validation humaine des actions sensibles
-- **Auteur** : drmagregro
+- **Auteur** : Matteo
 - **Décision** : un outil irréversible est marqué `sensible=True`. La boucle ne l'exécute jamais d'elle-même : elle se met en pause, l'interface affiche un résumé, et l'outil ne tourne qu'après le clic sur « Confirmer ».
 - **Alternatives envisagées** : demander une confirmation par écrit dans le chat ; ne rien confirmer.
 - **Raison** : une confirmation écrite dépend du modèle, qui peut l'oublier ou l'inventer. Les boutons sont sous le contrôle du code. L'agent Lecture, qui lit du contenu venu de l'extérieur, n'a aucun outil sensible.
