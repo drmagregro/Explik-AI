@@ -6,6 +6,7 @@ Sans clé YOUTUBE_API_KEY, l'outil répond qu'il est indisponible au lieu de pla
 """
 import html
 import json
+import re
 import ssl
 import urllib.error
 import urllib.parse
@@ -20,6 +21,10 @@ URL_RECHERCHE = "https://www.googleapis.com/youtube/v3/search"
 # Certificats de certifi : le Python de python.org sur macOS n'en trouve aucun tout seul,
 # et la connexion HTTPS échoue (CERTIFICATE_VERIFY_FAILED)
 CONTEXTE_SSL = ssl.create_default_context(cafile=certifi.where())
+
+MOTIF_LIEN_YOUTUBE = re.compile(r"https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s)\]>\"]+")
+AVERTISSEMENT_LIENS = ("⚠️ J'ai retiré des vidéos que je n'avais pas vérifiées sur YouTube. "
+                       "Redemande-moi des vidéos pour lancer une vraie recherche.")
 
 
 def construire_url(notion: str, niveau: str = "") -> str:
@@ -81,6 +86,25 @@ def chercher_videos(notion: str, niveau: str = "") -> dict:
     if not videos:
         return {"info": f"Aucune vidéo trouvée pour « {notion} »."}
     return {"notion": notion, "videos": videos}
+
+
+def retirer_liens_inventes(texte: str, appels: list) -> str:
+    """Garantie dans le code : un lien YouTube qui ne vient pas de chercher_videos est retiré.
+
+    Le prompt interdit d'inventer des liens, mais le modèle ne le respecte pas toujours
+    (ex. « youtube.com/watch?v=exemple1 »). On retire la ligne entière : un titre
+    inventé ne doit pas rester sans son lien.
+    appels : les AppelOutil de la boucle ; on cherche les liens dans les résultats de
+    chercher_videos (par expression régulière, ce qui marche même si le résultat a été tronqué).
+    """
+    verifies = {lien for appel in appels if appel.nom == "chercher_videos"
+                for lien in MOTIF_LIEN_YOUTUBE.findall(appel.resultat)}
+    lignes = texte.splitlines()
+    gardees = [ligne for ligne in lignes
+               if all(lien in verifies for lien in MOTIF_LIEN_YOUTUBE.findall(ligne))]
+    if len(gardees) == len(lignes):
+        return texte
+    return "\n".join(gardees).rstrip() + "\n\n" + AVERTISSEMENT_LIENS
 
 
 def creer_outil_videos() -> Outil:

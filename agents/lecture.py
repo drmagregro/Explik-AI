@@ -8,7 +8,9 @@ Jamais d'outil sensible ici : Lecture lit du contenu venu de l'extérieur (tâch
 Test seul : python -m agents.lecture
 """
 from agents import Agent
+from services.llm import ReponseAgent
 from tools import Outil, choisir_outils
+from tools.videos import retirer_liens_inventes
 
 
 class AgentLecture(Agent):
@@ -24,6 +26,12 @@ class AgentLecture(Agent):
         return choisir_outils("lister_chapitres", "lire_chapitre", "importer_cours",
                               "analyser_photo", "generer_fiche", "generer_flashcards",
                               "chercher_videos")
+
+    def run(self, messages: list[dict]) -> ReponseAgent:
+        reponse = super().run(messages)
+        # Un lien vidéo qui ne vient pas de chercher_videos est retiré (tâche 61)
+        reponse.texte = retirer_liens_inventes(reponse.texte, reponse.appels)
+        return reponse
 
 
 if __name__ == "__main__":

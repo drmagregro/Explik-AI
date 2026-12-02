@@ -9,8 +9,10 @@ from unittest.mock import patch
 os.environ.setdefault("GROQ_API_KEY", "gsk_cle_de_test")
 
 import config
+from services.llm import AppelOutil
 from tools import choisir_outils
-from tools.videos import chercher_videos, construire_url, lire_videos
+from tools.videos import (AVERTISSEMENT_LIENS, chercher_videos, construire_url, lire_videos,
+                          retirer_liens_inventes)
 
 CLE_TEST = "cle_youtube_de_test"
 
@@ -78,6 +80,42 @@ class TestVideos(unittest.TestCase):
         outil, = choisir_outils("chercher_videos")
         self.assertEqual(outil.parametres["required"], ["notion"])
         self.assertFalse(outil.sensible)
+
+
+class TestLiensInventes(unittest.TestCase):
+    """Le code retire tout lien YouTube que chercher_videos n'a pas renvoyé."""
+
+    VRAI = "https://www.youtube.com/watch?v=abc123"
+    INVENTE = "https://www.youtube.com/watch?v=exemple1"
+
+    def recherche(self, *liens):
+        resultat = json.dumps({"videos": [{"titre": "t", "url": lien} for lien in liens]})
+        return AppelOutil("chercher_videos", '{"notion": "mitose"}', resultat)
+
+    def test_lien_verifie_garde(self):
+        texte = f"Voici :\n- [Mitose]({self.VRAI}) – SVT Facile"
+        self.assertEqual(retirer_liens_inventes(texte, [self.recherche(self.VRAI)]), texte)
+
+    def test_lien_invente_retire_avec_sa_ligne(self):
+        texte = f"Voici :\n- [Vraie]({self.VRAI}) – A\n- [Fausse]({self.INVENTE}) – B\nBonne révision"
+        resultat = retirer_liens_inventes(texte, [self.recherche(self.VRAI)])
+        self.assertIn(self.VRAI, resultat)
+        self.assertNotIn(self.INVENTE, resultat)
+        self.assertNotIn("Fausse", resultat)
+        self.assertIn(AVERTISSEMENT_LIENS, resultat)
+
+    def test_sans_recherche_tout_lien_youtube_est_retire(self):
+        texte = f"Regarde [ça](https://youtu.be/xyz) !"
+        self.assertNotIn("youtu.be", retirer_liens_inventes(texte, []))
+
+    def test_les_autres_liens_ne_sont_pas_touches(self):
+        texte = "Voir https://eduscol.education.fr/programme"
+        self.assertEqual(retirer_liens_inventes(texte, []), texte)
+
+    def test_resultat_tronque_encore_lu(self):
+        appel = AppelOutil("chercher_videos", "{}", '{"videos": [{"url": "' + self.VRAI + '"}, {"ti')
+        texte = f"- [Mitose]({self.VRAI})"
+        self.assertEqual(retirer_liens_inventes(texte, [appel]), texte)
 
 
 if __name__ == "__main__":
