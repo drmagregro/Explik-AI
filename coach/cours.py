@@ -12,6 +12,7 @@ import json
 from contextvars import ContextVar
 
 import config
+from coach.securite import detecter_injection
 from services.erreurs import ErreurService
 from services.images import ServiceImage
 from services.llm import ServiceLLM
@@ -104,6 +105,8 @@ class ImportateurCours:
             "notions": notions,
             "caracteres_lus": len(texte),
             "passages_incertains": [p for page in pages for p in page["passages_incertains"]],
+            # Phrases qui ressemblent à une consigne : gardées dans le cours, mais signalées
+            "consignes_ignorees": detecter_injection(texte),
         }
 
     def analyser_photo(self, photo: bytes, question: str) -> str:

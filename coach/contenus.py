@@ -2,6 +2,7 @@
 import json
 
 import config
+from coach.securite import encadrer
 from services.erreurs import ErreurService
 from services.llm import ServiceLLM
 from storage.database import BaseDeDonnees
@@ -40,12 +41,12 @@ class GenerateurContenus:
         if not chapitre["texte"].strip():
             raise ErreurService(f"Le chapitre « {chapitre['titre']} » n'a pas de texte de cours.")
 
-        # Le cours est encadré par des balises : le modèle le traite comme une donnée.
+        # Le cours est encadré par des balises : le modèle le traite comme une donnée (tâche 43).
         # La consigne est dans le message user car ServiceLLM impose déjà le prompt système.
         consigne = (config.PROMPTS_DIR / fichier_prompt).read_text(encoding="utf-8")
         demande = (f"{consigne}\n\n"
                    f"Chapitre : {chapitre['titre']}\n"
-                   f"<cours>\n{chapitre['texte']}\n</cours>")
+                   f"{encadrer(chapitre['texte'])}")
         return chapitre, self.service.generer([{"role": "user", "content": demande}]).texte.strip()
 
     def generer_fiche(self, chapitre_id: int) -> dict:

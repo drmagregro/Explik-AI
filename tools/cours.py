@@ -5,6 +5,7 @@ Lecture ne doit de toute façon jamais avoir d'outil sensible (tâche 43) : c'es
 qui lit du contenu venu de l'extérieur.
 """
 from coach.cours import PHOTO_JOINTE, ImportateurCours
+from coach.securite import encadrer
 from tools import Outil
 
 SANS_PHOTO = {"erreur": "Aucune photo n'est jointe à ce message. Demande à l'élève de l'envoyer."}
@@ -28,7 +29,9 @@ def creer_outils_cours(base) -> list[Outil]:
         photo = PHOTO_JOINTE.get()
         if photo is None:
             return SANS_PHOTO
-        return {"reponse": obtenir_importateur().analyser_photo(photo, question)}
+        reponse = obtenir_importateur().analyser_photo(photo, question)
+        # Ce que le modèle vision a lu vient de l'image : une donnée, pas une consigne (tâche 43)
+        return {"lecture_image": encadrer(reponse, "lecture_image")}
 
     importer = Outil(
         "importer_cours",
