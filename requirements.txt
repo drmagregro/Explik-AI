@@ -4,3 +4,4 @@ python-dotenv
 pillow
 edge-tts
 genanki
+certifi
