@@ -11,6 +11,7 @@ from services.erreurs import ErreurService
 from services.images import ServiceImage
 from services.llm import ActionEnAttente, ServiceLLM
 from services.stt import ServiceSTT
+from services.tts import ServiceTTS
 from storage.database import BaseDeDonnees
 
 
@@ -22,6 +23,11 @@ def obtenir_service_llm() -> ServiceLLM:
 @st.cache_resource
 def obtenir_service_stt() -> ServiceSTT:
     return ServiceSTT()
+
+
+@st.cache_resource
+def obtenir_service_tts() -> ServiceTTS:
+    return ServiceTTS()
 
 
 @st.cache_resource
@@ -103,9 +109,17 @@ class InterfaceChat:
 
     CLE_HISTORIQUE = "messages"
     CLE_ACTION = "action_en_attente"   # action sensible qui attend Confirmer / Annuler
+    CLE_VOIX = "reponse_vocale"        # position de l'interrupteur « Réponse vocale »
 
+<<<<<<< HEAD
+    def __init__(self, orchestrateur: Orchestrateur, service_vision: ServiceLLM,
+                 service_image: ServiceImage, service_stt: ServiceSTT,
+                 service_tts: ServiceTTS):
+        self.service_tts = service_tts
+=======
     def __init__(self, orchestrateur: Orchestrateur, service_image: ServiceImage,
                  service_stt: ServiceSTT):
+>>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
         self.service_stt = service_stt
         self.orchestrateur = orchestrateur
         self.service_image = service_image
@@ -125,6 +139,9 @@ class InterfaceChat:
                 st.session_state[self.CLE_HISTORIQUE] = []
                 st.session_state.pop(self.CLE_ACTION, None)
                 st.rerun()
+            # key= : Streamlit garde la position de l'interrupteur d'un message à l'autre
+            st.toggle("🔊 Réponse vocale", key=self.CLE_VOIX,
+                      help="Le coach lit chaque réponse à voix haute.")
 
     def afficher_historique(self) -> None:
         for message in self.historique:
@@ -132,6 +149,8 @@ class InterfaceChat:
                 if message.get("image"):
                     st.image(message["image"], width=300)
                 self._afficher_texte(message)
+                if message.get("audio"):   # pour réécouter, sans relancer la lecture
+                    st.audio(message["audio"], format="audio/mpeg")
 
     @staticmethod
     def _afficher_texte(message: dict) -> None:
@@ -204,10 +223,27 @@ class InterfaceChat:
                 st.error(str(erreur))
                 return None
 
+<<<<<<< HEAD
+    def _lire_a_voix_haute(self, texte: str) -> bytes | None:
+        """Synthétise la réponse et la joue tout de suite. Renvoie l'audio, ou None."""
+        with st.spinner("Préparation de la voix…"):
+            try:
+                audio = self.service_tts.synthetiser(texte).audio
+            except ErreurService as erreur:
+                # Le texte est déjà affiché : seule la voix manque, donc un simple avertissement
+                st.warning(str(erreur))
+                return None
+        st.audio(audio, format="audio/mpeg", autoplay=True)
+        return audio
+
+    def _contient_image(self) -> bool:
+        return any(message.get("image") for message in self.historique)
+=======
     def _photo_jointe(self) -> bytes | None:
         """La photo du dernier message de l'élève, s'il en a joint une."""
         dernier = self.historique[-1] if self.historique else {}
         return dernier.get("image")
+>>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
 
     def _messages_pour_api(self) -> list[dict]:
         """Traduit l'historique au format de l'API : du texte seulement.
@@ -278,6 +314,11 @@ class InterfaceChat:
                 self.historique.pop()
                 return
 
+            if reponse is not None and st.session_state.get(self.CLE_VOIX):
+                audio = self._lire_a_voix_haute(reponse["content"])
+                if audio:
+                    reponse["audio"] = audio   # gardé pour pouvoir la réécouter
+
         if reponse is None:   # une action attend la confirmation : on affiche les boutons
             st.rerun()
         self.historique.append(reponse)
@@ -321,7 +362,12 @@ def main() -> None:
     if questionnaire.est_necessaire():
         questionnaire.afficher()
     else:
+<<<<<<< HEAD
+        InterfaceChat(obtenir_orchestrateur(), obtenir_service_vision(), ServiceImage(),
+                      obtenir_service_stt(), obtenir_service_tts()).lancer()
+=======
         InterfaceChat(obtenir_orchestrateur(), ServiceImage(), obtenir_service_stt()).lancer()
+>>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
 
 
 if __name__ == "__main__":

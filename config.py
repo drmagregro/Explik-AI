@@ -44,6 +44,12 @@ STT_MODEL = "whisper-large-v3-turbo"
 STT_LANGUE = "fr"
 STT_TIMEOUT_SECONDES = 30
 AUDIO_FREQUENCE_HZ = 16000
+
+# Synthèse vocale (edge-tts : gratuit, sans clé). Autres voix : fr-FR-HenriNeural,
+# fr-FR-VivienneMultilingualNeural (liste complète : edge-tts --list-voices)
+TTS_VOIX = "fr-FR-DeniseNeural"
+TTS_VITESSE = "+0%"          # "+15%" pour parler plus vite, "-10%" plus lentement
+TTS_TIMEOUT_SECONDES = 30
 IMAGE_COTE_MAX = 1600       
 IMAGE_QUALITE_JPEG = 85    
 
