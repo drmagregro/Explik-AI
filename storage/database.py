@@ -118,6 +118,18 @@ class BaseDeDonnees:
     def lister_notions(self, chapitre_id: int) -> list[dict]:
         return self._lire("SELECT * FROM notions WHERE chapitre_id = ? ORDER BY nom", (chapitre_id,))
 
+    def trouver_ou_creer_notion(self, chapitre_id: int, nom: str) -> int:
+        """L'id de la notion de ce nom dans le chapitre, créée si elle n'existe pas encore.
+
+        La comparaison ignore les majuscules et les espaces en trop : « Dérivée d'un produit »
+        et « dérivée d'un  produit » sont la même notion, donc les erreurs s'additionnent.
+        """
+        nom = " ".join(nom.split())
+        for notion in self.lister_notions(chapitre_id):
+            if notion["nom"].casefold() == nom.casefold():
+                return notion["id"]
+        return self.ajouter_notion(chapitre_id, nom)
+
     # --- Contenus (fiches, flashcards) -----------------------------------------
 
     def ajouter_contenu(self, chapitre_id: int, type: str, titre: str, contenu: str,
@@ -188,6 +200,27 @@ class BaseDeDonnees:
         return self._ecrire(
             "INSERT INTO reponses (seance_id, notion_id, question, correcte) VALUES (?, ?, ?, ?)",
             (seance_id, notion_id, question, int(correcte)),
+        )
+
+    def abandonner_seance(self, seance_id: int) -> None:
+        """Une séance commencée mais pas finie (quiz remplacé par un autre) : marquée manquée.
+
+        Ses réponses déjà données restent en base : elles comptent dans le taux par notion.
+        """
+        self._ecrire(
+            """UPDATE seances SET statut = 'manquee', terminee_le = datetime('now')
+               WHERE id = ? AND statut = 'prevue'""",
+            (seance_id,),
+        )
+
+    def historique_quiz(self, chapitre_id: int) -> list[dict]:
+        """Les quiz terminés d'un chapitre, du plus ancien au plus récent : pour mesurer les progrès."""
+        return self._lire(
+            """SELECT id, score, score_max, duree_minutes, terminee_le
+               FROM seances
+               WHERE activite = 'quiz' AND statut = 'faite' AND chapitre_id = ?
+               ORDER BY terminee_le, id""",
+            (chapitre_id,),
         )
 
     def lister_seances(self, statut: str | None = None) -> list[dict]:
