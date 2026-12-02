@@ -111,15 +111,9 @@ class InterfaceChat:
     CLE_ACTION = "action_en_attente"   # action sensible qui attend Confirmer / Annuler
     CLE_VOIX = "reponse_vocale"        # position de l'interrupteur « Réponse vocale »
 
-<<<<<<< HEAD
-    def __init__(self, orchestrateur: Orchestrateur, service_vision: ServiceLLM,
-                 service_image: ServiceImage, service_stt: ServiceSTT,
-                 service_tts: ServiceTTS):
-        self.service_tts = service_tts
-=======
     def __init__(self, orchestrateur: Orchestrateur, service_image: ServiceImage,
-                 service_stt: ServiceSTT):
->>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
+                 service_stt: ServiceSTT, service_tts: ServiceTTS):
+        self.service_tts = service_tts
         self.service_stt = service_stt
         self.orchestrateur = orchestrateur
         self.service_image = service_image
@@ -223,7 +217,6 @@ class InterfaceChat:
                 st.error(str(erreur))
                 return None
 
-<<<<<<< HEAD
     def _lire_a_voix_haute(self, texte: str) -> bytes | None:
         """Synthétise la réponse et la joue tout de suite. Renvoie l'audio, ou None."""
         with st.spinner("Préparation de la voix…"):
@@ -236,14 +229,10 @@ class InterfaceChat:
         st.audio(audio, format="audio/mpeg", autoplay=True)
         return audio
 
-    def _contient_image(self) -> bool:
-        return any(message.get("image") for message in self.historique)
-=======
     def _photo_jointe(self) -> bytes | None:
         """La photo du dernier message de l'élève, s'il en a joint une."""
         dernier = self.historique[-1] if self.historique else {}
         return dernier.get("image")
->>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
 
     def _messages_pour_api(self) -> list[dict]:
         """Traduit l'historique au format de l'API : du texte seulement.
@@ -362,12 +351,8 @@ def main() -> None:
     if questionnaire.est_necessaire():
         questionnaire.afficher()
     else:
-<<<<<<< HEAD
-        InterfaceChat(obtenir_orchestrateur(), obtenir_service_vision(), ServiceImage(),
-                      obtenir_service_stt(), obtenir_service_tts()).lancer()
-=======
-        InterfaceChat(obtenir_orchestrateur(), ServiceImage(), obtenir_service_stt()).lancer()
->>>>>>> 450e483f06e18dff3676d46ab851d7bdefd421f4
+        InterfaceChat(obtenir_orchestrateur(), ServiceImage(), obtenir_service_stt(),
+                      obtenir_service_tts()).lancer()
 
 
 if __name__ == "__main__":

@@ -143,9 +143,10 @@ def lister_outils_coach(base: BaseDeDonnees | None = None) -> list[Outil]:
                                                   "description": "Identifiant de l'objectif, donné par lister_objectifs."}},
                    "required": ["objectif_id"]}
 
-from tools.anki import creer_outil_export_anki
+    # imports ici : tools.anki, tools.contenus et tools.cours importent ce fichier
+    from tools.anki import creer_outil_export_anki
     from tools.contenus import creer_outil_fiche, creer_outil_flashcards
-    from tools.cours import creer_outils_cour
+    from tools.cours import creer_outils_cours
 
     return [
         creer_outil_fiche(base),
