@@ -6,11 +6,42 @@ agentique de services/llm.py.
 
 Pour l'orchestrateur, chaque agent est simplement un outil de plus (comme_outil).
 """
+import json
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 import config
-from services.llm import ActionEnAttente, ReponseAgent, ServiceLLM
+from services.llm import ActionEnAttente, AppelOutil, ReponseAgent, ServiceLLM
 from tools import BoiteAOutils, Outil, ValidationRequise
+
+LONGUEUR_MAX_ARGUMENTS = 80   # caractères affichés pour les arguments d'un outil
+
+
+@dataclass
+class Etape:
+    """Ce qu'un agent a fait pour répondre, montré à l'élève (tâche 42)."""
+
+    agent: str       # « Quiz »
+    outil: str       # « lire_chapitre »
+    arguments: str   # résumé lisible : « chapitre_id=2 »
+
+
+def resumer_arguments(arguments_json: str) -> str:
+    """{"chapitre_id": 2} -> « chapitre_id=2 », coupé s'il est trop long."""
+    try:
+        arguments = json.loads(arguments_json or "{}")
+        texte = ", ".join(f"{cle}={valeur}" for cle, valeur in arguments.items())
+    except (json.JSONDecodeError, AttributeError):
+        texte = arguments_json or ""
+    if len(texte) > LONGUEUR_MAX_ARGUMENTS:
+        texte = texte[:LONGUEUR_MAX_ARGUMENTS - 1] + "…"
+    return texte
+
+
+def lister_etapes(agent: str, appels: list[AppelOutil]) -> list[Etape]:
+    """Les outils appelés par un agent, prêts à être affichés."""
+    return [Etape(agent.capitalize(), appel.nom, resumer_arguments(appel.arguments))
+            for appel in appels]
 
 
 class Agent(ABC):
@@ -45,7 +76,7 @@ class Agent(ABC):
         conversation : l'historique vu par l'orchestrateur. L'agent en reçoit les derniers
         échanges avant la consigne, pour garder le fil (ex. corriger la question de quiz
         qu'il a posée au message précédent).
-        journal : si fourni, chaque réponse complète de l'agent y est ajoutée.
+        journal : si fourni, chaque réponse complète de l'agent y est ajoutée, avec son nom.
         """
         # Sans le dernier message : c'est la demande en cours, que la consigne reprend
         precedents = (conversation or [])[:-1][-config.CONTEXTE_AGENT_ECHANGES * 2:]
@@ -57,6 +88,7 @@ class Agent(ABC):
                 reponse.en_attente.agent = self.nom
                 raise ValidationRequise(reponse.en_attente)
             if journal is not None:
+                reponse.agent = self.nom
                 journal.append(reponse)
             # La réponse en dernier : si le résultat est tronqué, c'est elle qui est coupée
             return {"agent": self.nom, "outils_utilises": [appel.nom for appel in reponse.appels],
