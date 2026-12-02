@@ -4,6 +4,7 @@ import streamlit as st
 
 import config
 
+from agents import lister_etapes
 from agents.orchestrateur import Orchestrateur
 from coach.cours import PHOTO_JOINTE
 from services.erreurs import ErreurService
@@ -137,11 +138,26 @@ class InterfaceChat:
         """Signale un message dicté pour que l'utilisateur voie ce qui a été compris."""
         if message.get("vocal"):
             st.caption("🎤 Message dicté, transcription automatique :")
-        if message.get("agents"):
-            st.caption("🤖 " + ", ".join(message["agents"]))
+        if "agents" in message:
+            InterfaceChat._afficher_etapes(message)
         if message.get("decision"):
             st.caption(message["decision"])
         st.markdown(message["content"])
+
+    @staticmethod
+    def _afficher_etapes(message: dict) -> None:
+        """Quel agent a répondu et avec quels outils, dans un bloc repliable (tâche 42)."""
+        agents = ", ".join(message["agents"]) or "Orchestrateur"
+        etapes = message.get("etapes", [])
+        if not etapes:
+            detail = "aucun outil"
+        else:
+            detail = f"{len(etapes)} outil{'s' if len(etapes) > 1 else ''}"
+        with st.expander(f"🤖 {agents} · {detail}"):
+            if not etapes:
+                st.caption("Réponse directe, sans outil.")
+            for etape in etapes:
+                st.markdown(f"**{etape.agent}** → `{etape.outil}` {etape.arguments}")
 
     def afficher_validation(self) -> None:
         """Le modèle propose, l'élève décide : une action sensible attend un clic.
@@ -165,14 +181,18 @@ class InterfaceChat:
         # La décision est prise : on la retire tout de suite pour qu'elle ne serve qu'une fois
         del st.session_state[self.CLE_ACTION]
         decision = ("✅ Confirmé : " if accepte else "❌ Annulé : ") + action.resume
+        agents = [action.agent.capitalize()] if action.agent else []
+        etapes = []
         with st.spinner("Le coach reprend…"):
             try:
-                texte = self.orchestrateur.reprendre(action, accepte).texte
+                resultat = self.orchestrateur.reprendre(action, accepte)
+                texte = resultat.texte
+                if action.agent:
+                    etapes = lister_etapes(action.agent, resultat.appels)
             except ErreurService as erreur:
                 texte = f"Le coach n'a pas pu terminer sa réponse : {erreur}"
-        agents = [action.agent.capitalize()] if action.agent else []
         self.historique.append({"role": "assistant", "content": texte, "agents": agents,
-                                "decision": decision})
+                                "etapes": etapes, "decision": decision})
         st.rerun()
 
     def _transcrire(self, audio) -> str | None:
@@ -280,9 +300,10 @@ class InterfaceChat:
         if resultat.en_attente:
             st.session_state[self.CLE_ACTION] = resultat.en_attente
             return None
-        # demander_agent_quiz -> Quiz : on garde seulement les agents, pas leurs outils internes
+        # demander_agent_quiz -> Quiz ; leurs outils internes sont dans resultat.etapes
         agents = [appel.nom.removeprefix("demander_agent_").capitalize() for appel in resultat.appels]
-        reponse = {"role": "assistant", "content": resultat.texte, "agents": agents}
+        reponse = {"role": "assistant", "content": resultat.texte, "agents": agents,
+                   "etapes": resultat.etapes}
         self._afficher_texte(reponse)
         return reponse
 
