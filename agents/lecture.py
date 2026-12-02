@@ -1,7 +1,8 @@
 """Agent Lecture (M2) : transforme un cours en contenu structuré.
 
-Version minimale pour l'orchestrateur (tâche 15) : il lit les chapitres déjà en base.
-La lecture d'une photo de cours arrive avec la tâche 20.
+Il lit les chapitres déjà en base et, depuis la tâche 20, la photo d'une page de cours :
+importer_cours l'enregistre comme chapitre, analyser_photo répond sans rien enregistrer.
+Jamais d'outil sensible ici : Lecture lit du contenu venu de l'extérieur (tâche 43).
 
 Test seul : python -m agents.lecture
 """
@@ -19,8 +20,8 @@ class AgentLecture(Agent):
     fichier_prompt = "lecture.md"
 
     def outils(self) -> list[Outil]:
-        return choisir_outils("lister_chapitres", "lire_chapitre", "generer_fiche",
-                              "generer_flashcards")
+        return choisir_outils("lister_chapitres", "lire_chapitre", "importer_cours",
+                              "analyser_photo", "generer_fiche", "generer_flashcards")
 
 
 if __name__ == "__main__":

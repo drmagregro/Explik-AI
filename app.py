@@ -6,6 +6,7 @@ import config
 
 from agents import lister_etapes
 from agents.orchestrateur import Orchestrateur
+from coach.cours import PHOTO_JOINTE
 from services.erreurs import ErreurService
 from services.images import ServiceImage
 from services.llm import ActionEnAttente, ServiceLLM
@@ -16,11 +17,6 @@ from storage.database import BaseDeDonnees
 @st.cache_resource
 def obtenir_service_llm() -> ServiceLLM:
     return ServiceLLM()
-
-
-@st.cache_resource
-def obtenir_service_vision() -> ServiceLLM:
-    return ServiceLLM.vision()
 
 
 @st.cache_resource
@@ -55,7 +51,7 @@ class QuestionnaireAccueil:
         return self.base.obtenir_profil() is None
 
     def afficher(self) -> None:
-        st.title("Bienvenue 👋")
+        st.title("Explik AI")
         st.write("Quelques questions pour que ton coach adapte ses conseils et ton planning. "
                  "Tu ne les verras qu'une fois.")
         # st.form : rien n'est envoyé (ni la page relancée) avant le clic sur « Commencer »
@@ -108,11 +104,10 @@ class InterfaceChat:
     CLE_HISTORIQUE = "messages"
     CLE_ACTION = "action_en_attente"   # action sensible qui attend Confirmer / Annuler
 
-    def __init__(self, orchestrateur: Orchestrateur, service_vision: ServiceLLM,
-                 service_image: ServiceImage, service_stt: ServiceSTT):
+    def __init__(self, orchestrateur: Orchestrateur, service_image: ServiceImage,
+                 service_stt: ServiceSTT):
         self.service_stt = service_stt
         self.orchestrateur = orchestrateur
-        self.service_vision = service_vision
         self.service_image = service_image
         # Crée l'historique au tout premier chargement uniquement
         if self.CLE_HISTORIQUE not in st.session_state:
@@ -209,26 +204,24 @@ class InterfaceChat:
                 st.error(str(erreur))
                 return None
 
-    def _contient_image(self) -> bool:
-        return any(message.get("image") for message in self.historique)
+    def _photo_jointe(self) -> bytes | None:
+        """La photo du dernier message de l'élève, s'il en a joint une."""
+        dernier = self.historique[-1] if self.historique else {}
+        return dernier.get("image")
 
     def _messages_pour_api(self) -> list[dict]:
-        """Traduit l'historique au format de l'API, en n'envoyant que la dernière image."""
-        indices_images = [i for i, m in enumerate(self.historique) if m.get("image")]
-        derniere_image = indices_images[-1] if indices_images else None
+        """Traduit l'historique au format de l'API : du texte seulement.
 
+        Le modèle de l'orchestrateur ne lit pas les images. Une photo est signalée par une
+        mention dans le texte ; c'est l'agent Lecture qui la lit, avec ses outils (tâche 20).
+        """
         messages = []
         for i, message in enumerate(self.historique):
-            if i == derniere_image:
-                contenu = [
-                    {"type": "text", "text": message["content"]},
-                    {"type": "image_url",
-                     "image_url": {"url": ServiceImage.vers_data_url(message["image"])}},
-                ]
-            elif message.get("image"):
-                contenu = message["content"] + "\n[Une image avait été jointe à ce message.]"
-            else:
-                contenu = message["content"]
+            contenu = message["content"]
+            if message.get("image"):
+                dernier = i == len(self.historique) - 1
+                contenu += ("\n[Photo jointe]" if dernier
+                            else "\n[Une photo avait été jointe à ce message.]")
             messages.append({"role": message["role"], "content": contenu})
         return messages
 
@@ -254,7 +247,7 @@ class InterfaceChat:
             if saisie.text:
                 question = f"{saisie.text}\n\n{question}"
         else:
-            question = saisie.text or "Décris cette image."
+            question = saisie.text or "Voici la photo d'une page de mon cours."
 
         image = None
         if saisie.files:
@@ -292,21 +285,18 @@ class InterfaceChat:
     def _repondre(self) -> dict | None:
         """Affiche la réponse du coach et la renvoie, prête à entrer dans l'historique.
 
-        Avec une image : le modèle vision, en streaming (l'agent Lecture ne lit pas encore les photos).
-        Sinon : l'orchestrateur, qui répond lui-même ou délègue à un agent. Sa réponse arrive
-        d'un bloc, après la boucle des agents, donc sans streaming.
+        Tout passe par l'orchestrateur, photos comprises : il répond lui-même ou délègue à
+        un agent. Sa réponse arrive d'un bloc, après la boucle des agents, donc sans streaming.
+        Une photo est déposée dans PHOTO_JOINTE le temps de la réponse : c'est là que les
+        outils de l'agent Lecture viennent la chercher.
         Renvoie None si un agent demande une action sensible : elle attend dans session_state.
         """
-        if self._contient_image():
-            # write_stream affiche les morceaux au fil de l'eau et renvoie le texte complet
-            reponse = {"role": "assistant", "agents": ["Vision"]}
-            self._afficher_etapes(reponse)
-            reponse["content"] = st.write_stream(
-                self.service_vision.generer_stream(self._messages_pour_api()))
-            return reponse
-
-        with st.spinner("Le coach réfléchit…"):
-            resultat = self.orchestrateur.run(self._messages_pour_api())
+        jeton = PHOTO_JOINTE.set(self._photo_jointe())
+        try:
+            with st.spinner("Le coach réfléchit…"):
+                resultat = self.orchestrateur.run(self._messages_pour_api())
+        finally:
+            PHOTO_JOINTE.reset(jeton)   # la photo ne sert qu'à ce message
         if resultat.en_attente:
             st.session_state[self.CLE_ACTION] = resultat.en_attente
             return None
@@ -331,8 +321,7 @@ def main() -> None:
     if questionnaire.est_necessaire():
         questionnaire.afficher()
     else:
-        InterfaceChat(obtenir_orchestrateur(), obtenir_service_vision(), ServiceImage(),
-                      obtenir_service_stt()).lancer()
+        InterfaceChat(obtenir_orchestrateur(), ServiceImage(), obtenir_service_stt()).lancer()
 
 
 if __name__ == "__main__":
