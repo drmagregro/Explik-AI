@@ -11,7 +11,7 @@ Test seul : python -m agents.orchestrateur
 """
 from datetime import date
 
-from agents import Agent
+from agents import Agent, lister_etapes
 from agents.lecture import AgentLecture
 from agents.quiz import AgentQuiz
 from agents.suivi import AgentSuivi
@@ -70,7 +70,8 @@ class Orchestrateur(Agent):
         - si un agent a répondu, c'est sa réponse qu'on renvoie telle quelle. En la
           réécrivant, l'orchestrateur perdait parfois tout son contenu (un planning
           réduit à « Voici ton planning ») ;
-        - si un agent demande une action sensible, on renvoie une réponse en attente.
+        - si un agent demande une action sensible, on renvoie une réponse en attente ;
+        - la réponse liste les étapes (agent, outil, arguments) pour l'interface.
 
         Les outils sont recréés à chaque appel plutôt que de stocker la conversation
         dans l'objet : l'orchestrateur est partagé par toutes les sessions Streamlit.
@@ -87,6 +88,8 @@ class Orchestrateur(Agent):
             return ReponseAgent("", [], 0, 0, en_attente=pause.action)
         if journal:
             reponse.texte = journal[-1].texte
+        reponse.etapes = [etape for sous_reponse in journal
+                          for etape in lister_etapes(sous_reponse.agent, sous_reponse.appels)]
         return reponse
 
 
@@ -100,4 +103,6 @@ if __name__ == "__main__":
         reponse = orchestrateur.run([{"role": "user", "content": demande}])
         agents = [appel.nom for appel in reponse.appels] or ["aucun agent"]
         print(f"\n« {demande} » -> {', '.join(agents)}")
+        for etape in reponse.etapes:
+            print(f"   [{etape.agent}] {etape.outil}({etape.arguments})")
         print("   " + reponse.texte[:150].replace("\n", " "))
