@@ -54,7 +54,7 @@ class QuestionnaireAccueil:
         return self.base.obtenir_profil() is None
 
     def afficher(self) -> None:
-        st.title("Bienvenue 👋")
+        st.title("Explik AI")
         st.write("Quelques questions pour que ton coach adapte ses conseils et ton planning. "
                  "Tu ne les verras qu'une fois.")
         # st.form : rien n'est envoyé (ni la page relancée) avant le clic sur « Commencer »
