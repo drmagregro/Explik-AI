@@ -11,6 +11,18 @@ La matière visée est **les SVT, du collège au bac**.
 
 ---
 
+## Où on en est
+
+**Le MVP est terminé** : toutes les tâches urgentes sont mergées dans `dev` (décembre 2026). L'application est utilisable de bout en bout : questionnaire, chat écrit ou vocal, photo de cours, fiches, flashcards, quiz notés, vidéos, export Anki, validation humaine, sécurité et RGPD. La documentation de soutenance est dans `docs/` :
+
+- `docs/architecture.png` : le schéma d'architecture ;
+- `docs/journal_decisions.md` : le journal des décisions techniques ;
+- `docs/scenario_demo.md` : le scénario de la démo.
+
+**La prochaine étape** est le Sprint 5 : un **RAG** sur les programmes officiels de SVT et un agent **Analyse** pour l'argumentation (voir « La suite »).
+
+---
+
 ## Ce qui fonctionne aujourd'hui
 
 | Fonctionnalité | Ce que ça fait | État |
@@ -34,8 +46,8 @@ La matière visée est **les SVT, du collège au bac**.
 | Export Anki | Fichier `.apkg` des flashcards (page Documents, ou dans le chat après validation) | ✅ |
 | Protection contre l'injection de prompt | Une consigne cachée dans un cours ou une photo n'est jamais suivie | ✅ |
 | Avertissement RGPD | Au premier lancement, l'élève lit où partent ses données et coche « J'ai compris » | ✅ |
-| Enregistrement des scores du quiz | Score et erreurs par notion | 🔜 |
-| Vidéos YouTube conseillées | Quelques vidéos sur la notion travaillée | 🔜 |
+| Scores du quiz | Score, durée et erreurs par notion enregistrés ; progression comparée au quiz précédent ; séances visibles dans **Bilans** | ✅ |
+| Vidéos YouTube conseillées | L'agent Lecture propose 3 vraies vidéos en français sur la notion (API YouTube, liens jamais inventés) | ✅ |
 | RAG sur les programmes officiels de SVT, agent Analyse (argumentation) | Voir « La suite » | 🔜 |
 
 ---
@@ -47,6 +59,7 @@ La matière visée est **les SVT, du collège au bac**.
 - **Python 3.11 ou plus récent** (vérifier avec `python3 --version`)
 - **Une clé API Groq**, gratuite : [console.groq.com/keys](https://console.groq.com/keys)
   > Attention : **Groq**, pas Grok (xAI).
+- **(Facultatif) Une clé API YouTube Data v3**, gratuite, pour les vidéos conseillées : voir l'étape 3.
 
 ### 1. Récupérer le projet
 
@@ -69,7 +82,14 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Ouvre `.env` et colle ta clé après `GROQ_API_KEY=`.
+Ouvre `.env` et colle ta clé Groq après `GROQ_API_KEY=`.
+
+**Clé YouTube (facultative)** : sans elle, tout fonctionne, mais le coach répond qu'il ne peut pas proposer de vidéos.
+
+- Membres de l'équipe : la clé se récupère dans le projet Google Cloud **explik-ai**. Le suivi du quota (10 000 unités par jour, une recherche en coûte 100) est sur [cette page](https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?project=explik-ai).
+- Sans accès à ce projet, crée le tien sur [console.cloud.google.com](https://console.cloud.google.com), active **YouTube Data API v3**, puis crée une clé dans **Identifiants → Créer des identifiants → Clé API**.
+
+Colle la clé après `YOUTUBE_API_KEY=` dans `.env`.
 
 Le fichier `.env` est ignoré par Git : ta clé ne part jamais sur GitHub. Si une clé est poussée par erreur, **révoque-la** sur la console Groq. La supprimer du dépôt ne suffit pas, elle reste dans l'historique.
 
@@ -118,6 +138,7 @@ En bas du questionnaire, un message explique où partent tes données (voir « D
   - « Interroge-moi sur les dérivées »
   - « Combien de jours avant mon examen ? »
   - « Exporte mes flashcards sur la cellule vers Anki »
+  - « Tu as des vidéos sur la mitose ? »
 - Sous chaque réponse, le bloc **🤖** montre quel agent a travaillé et quels outils il a appelés.
 - **🔊 Réponse vocale**, dans la barre latérale : le coach lit chaque réponse à voix haute.
 - Une **action sensible** (exporter vers Anki, supprimer un objectif) affiche un encadré : rien ne se passe avant ton clic sur « Confirmer ».
@@ -129,8 +150,8 @@ En bas du questionnaire, un message explique où partent tes données (voir « D
 |---|---|
 | **Documents** | Ajouter un cours en photo (une ou plusieurs pages), voir ses chapitres, générer et lire les fiches, générer et réviser les flashcards, les exporter vers Anki |
 | **Objectifs** | Les objectifs de révision, leur priorité et leur statut |
-| **Tableau de bord** | Vue d'ensemble de la préparation (en cours de construction) |
-| **Bilans** | Bilans de séance, du jour et de la semaine (en cours de construction) |
+| **Tableau de bord** | Nombre de chapitres, séances faites et à venir, prochaines séances |
+| **Bilans** | Les séances terminées (quiz et flashcards) avec leur score et leur durée. Les bilans rédigés par le coach viendront plus tard |
 
 ### Tester sans interface
 
@@ -144,7 +165,7 @@ python -m agents.quiz                  # un quiz dans le terminal
 ### Lancer les tests
 
 ```bash
-python -m unittest tests.test_anki tests.test_fiches tests.test_injection tests.test_profil tests.test_quiz tests.test_tts
+python -m unittest tests.test_anki tests.test_cours tests.test_fiches tests.test_injection tests.test_profil tests.test_quiz tests.test_tts tests.test_videos
 ```
 
 Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
@@ -157,10 +178,12 @@ Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
 |---|---|---|
 | Messages écrits, photos, voix dictée | **Groq** (serveurs aux États-Unis) | Répondre, lire les photos (vision), transcrire la voix (Whisper) |
 | Texte des réponses du coach, si la réponse vocale est activée | **Microsoft** (voix d'Edge, via `edge-tts`) | Fabriquer la voix |
+| Nom de la notion cherchée (ex. « mitose »), quand l'élève demande des vidéos | **Google** (API YouTube Data) | Trouver des vidéos |
 
 **Ce que les fournisseurs en font**
 
 - **Groq** ne conserve pas, par défaut, les messages envoyés ni les réponses. Exception : en cas d'erreur technique ou d'abus suspecté, ils peuvent être gardés **jusqu'à 30 jours**. Les données sont hébergées aux États-Unis. Le titulaire du compte peut activer la **Zero Data Retention** (Data Controls de la console Groq) pour supprimer aussi cette exception. Source : [Groq — Your Data](https://console.groq.com/docs/your-data).
+- **Google** ne reçoit que quelques mots-clés de cours, jamais les messages, les photos ni la voix de l'élève.
 - **Microsoft** : `edge-tts` utilise le service de lecture à voix haute du navigateur Edge. Ce n'est pas une API officielle, et Microsoft ne publie pas de durée de conservation propre à ce service. C'est pour ça qu'on n'y envoie que les réponses du coach, jamais la voix ni les photos de l'élève, et que la réponse vocale est désactivée par défaut.
 
 **Ce qui reste chez toi**
@@ -239,24 +262,25 @@ Explik-AI/
 ├── pages/
 │   ├── 1_objectifs.py      Objectifs de révision
 │   ├── 2_tableau_de_bord.py
-│   ├── 3_bilans.py
-│   └── 4_documents.py      Ajout de cours, fiches, flashcards
+│   ├── 3_bilans.py         Séances terminées, scores
+│   └── 4_documents.py      Ajout de cours, fiches, flashcards, export Anki
 ├── agents/
 │   ├── __init__.py         Classe Agent, agent présenté comme outil, étapes affichées
 │   ├── orchestrateur.py    Comprend la demande et délègue
-│   ├── lecture.py          Cours, photos, fiches, flashcards
+│   ├── lecture.py          Cours, photos, fiches, flashcards, vidéos
 │   ├── quiz.py             QCM et correction
 │   └── suivi.py            Profil, objectifs, progression
 ├── tools/
 │   ├── __init__.py         Outils du coach, validation humaine
 │   ├── anki.py             Outil exporter_anki (sensible)
 │   ├── contenus.py         Outils fiche et flashcards
-│   └── cours.py            Outils importer_cours et analyser_photo
+│   ├── cours.py            Outils importer_cours et analyser_photo
+│   └── videos.py           Outil chercher_videos (API YouTube)
 ├── coach/
 │   ├── anki.py             Paquet .apkg des flashcards (genanki)
 │   ├── contenus.py         Génération des fiches et flashcards
 │   ├── cours.py            Photo de cours -> chapitre
-│   ├── quiz.py             QCM générés, corrigés par le code
+│   ├── quiz.py             QCM générés, corrigés par le code, scores enregistrés
 │   └── securite.py         Protection contre l'injection de prompt
 ├── services/
 │   ├── llm.py              Texte, vision, streaming, boucle agentique
@@ -270,8 +294,9 @@ Explik-AI/
 │   └── seed.py             Données de test
 ├── prompts/                system, orchestrateur, profil, lecture, quiz, suivi,
 │                           fiches, flashcards, questions_quiz, import_cours
-├── tests/                  Tests sans appel réseau
+├── tests/                  Tests sans appel réseau (un fichier par fonctionnalité)
 │   └── fixtures/           cours_piege.png (test de l'injection de prompt)
+├── docs/                   Schéma d'architecture, journal des décisions, scénario de démo
 ├── data/                   Base SQLite (hors Git)
 ├── requirements.txt
 └── .env.example            Modèle du fichier .env (sans valeurs)
@@ -314,6 +339,7 @@ Le profil de l'élève, lui, n'est pas dans l'historique. Il est relu en base et
 | **`qwen/qwen3.8-27b`** pour la vision | Lit les photos de cours et les schémas |
 | **`whisper-large-v3-turbo`** pour la dictée | Transcription rapide en français |
 | **edge-tts** pour la voix | Gratuit, sans clé, une vraie voix française (`fr-FR-DeniseNeural`) ; service non officiel, isolé dans `services/tts.py` |
+| **API YouTube Data v3** pour les vidéos | Les liens viennent de YouTube, jamais du modèle : un LLM qui « se souvient » d'une vidéo invente souvent son lien. Les liens non vérifiés sont retirés des réponses. Recherche en français, `safeSearch=strict` |
 | **genanki** pour l'export | Crée un vrai paquet `.apkg`, importable dans Anki par un double-clic |
 | **Défense en profondeur** contre l'injection | Balises et prompts réduisent le risque ; l'absence d'outil sensible chez Lecture et le clic « Confirmer » le bloquent, quoi que fasse le modèle |
 | **`temperature = 0.7`** | Des explications et des questions variées ; `0` pour recopier une photo de cours, où on veut de la fidélité |
@@ -327,8 +353,8 @@ Le profil de l'élève, lui, n'est pas dans l'historique. Il est relu en base et
 
 ## La suite
 
-- **MVP** : enregistrement des scores du quiz, vidéos YouTube conseillées.
-- **Après le MVP** :
+- **MVP** : ✅ terminé.
+- **Sprint 5, SVT + RAG + argumentation** (prochaine étape) :
   - un **RAG** sur les programmes officiels de SVT (collège et lycée), avec citation des sources ;
   - un agent **Analyse** pour les questions d'analyse de documents et d'argumentation, corrigées avec une grille de critères ;
   - un suivi par compétences ;
