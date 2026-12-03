@@ -18,6 +18,7 @@ from agents.suivi import AgentSuivi
 from services.llm import ReponseAgent, ServiceLLM
 from storage.database import BaseDeDonnees
 from tools import BoiteAOutils, Outil, ValidationRequise
+from tools.videos import retirer_liens_inventes
 
 
 class Orchestrateur(Agent):
@@ -88,6 +89,9 @@ class Orchestrateur(Agent):
             return ReponseAgent("", [], 0, 0, en_attente=pause.action)
         if journal:
             reponse.texte = journal[-1].texte
+        else:
+            # Réponse directe : l'orchestrateur n'a aucun outil vidéo, tout lien YouTube est inventé
+            reponse.texte = retirer_liens_inventes(reponse.texte, [])
         reponse.etapes = [etape for sous_reponse in journal
                           for etape in lister_etapes(sous_reponse.agent, sous_reponse.appels)]
         return reponse
