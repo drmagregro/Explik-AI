@@ -72,6 +72,14 @@ class BaseDeDonnees:
             (prenom, objectif, niveau_actuel, niveau_vise, echeance, minutes_par_jour, difficultes),
         )
 
+    def accepter_rgpd(self) -> None:
+        """Note que l'élève a lu l'avertissement sur ses données (tâche 44)."""
+        self._ecrire("UPDATE profil SET rgpd_accepte = 1 WHERE id = 1")
+
+    def rgpd_accepte(self) -> bool:
+        profil = self.obtenir_profil()
+        return bool(profil and profil["rgpd_accepte"])
+
     # --- Matières, chapitres, notions --------------------------------------
 
     def ajouter_matiere(self, nom: str) -> int:

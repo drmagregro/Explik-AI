@@ -33,6 +33,7 @@ La matière visée est **les SVT, du collège au bac**.
 | Réponse vocale (TTS) | Lecture à voix haute en français (edge-tts) | ✅ |
 | Export Anki | Fichier `.apkg` des flashcards (page Documents, ou dans le chat après validation) | ✅ |
 | Protection contre l'injection de prompt | Une consigne cachée dans un cours ou une photo n'est jamais suivie | ✅ |
+| Avertissement RGPD | Au premier lancement, l'élève lit où partent ses données et coche « J'ai compris » | ✅ |
 | Enregistrement des scores du quiz | Score et erreurs par notion | 🔜 |
 | Vidéos YouTube conseillées | Quelques vidéos sur la notion travaillée | 🔜 |
 | RAG sur les programmes officiels de SVT, agent Analyse (argumentation) | Voir « La suite » | 🔜 |
@@ -104,6 +105,8 @@ L'application s'ouvre dans le navigateur, sur `http://localhost:8501`.
 
 Un questionnaire demande ton prénom, ce que tu prépares, tes matières, ton niveau, ta date d'examen et ton temps disponible. Le coach s'en sert dans toutes ses réponses. Il ne s'affiche qu'une fois.
 
+En bas du questionnaire, un message explique où partent tes données (voir « Données et confidentialité »). Il faut cocher « J'ai compris » pour commencer. Ce choix est gardé en base (`profil.rgpd_accepte`) : le message ne revient pas, mais il reste consultable dans la barre latérale, sous **🔒 Tes données**. Un profil créé sans cet accord (par exemple avec `python -m storage.seed`) affiche le message seul avant le chat.
+
 ### Le chat
 
 - **Écris** ta question, ou **dicte-la** avec le micro.
@@ -146,12 +149,31 @@ python -m unittest tests.test_anki tests.test_fiches tests.test_injection tests.
 
 Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
 
-### ⚠️ Données et confidentialité
+### ⚠️ Données et confidentialité (RGPD)
 
-- Tes messages, tes photos et ta voix sont envoyés à **Groq** pour générer les réponses. N'y mets pas d'informations personnelles sensibles.
-- Les photos et la voix ne sont pas stockées : seul le texte utile au suivi est conservé (texte du cours, notions, résultats).
-- Les données restent sur ton ordinateur, dans `data/coach.db`, exclu de Git.
+**Où partent les données**
+
+| Donnée | Envoyée à | Pourquoi |
+|---|---|---|
+| Messages écrits, photos, voix dictée | **Groq** (serveurs aux États-Unis) | Répondre, lire les photos (vision), transcrire la voix (Whisper) |
+| Texte des réponses du coach, si la réponse vocale est activée | **Microsoft** (voix d'Edge, via `edge-tts`) | Fabriquer la voix |
+
+**Ce que les fournisseurs en font**
+
+- **Groq** ne conserve pas, par défaut, les messages envoyés ni les réponses. Exception : en cas d'erreur technique ou d'abus suspecté, ils peuvent être gardés **jusqu'à 30 jours**. Les données sont hébergées aux États-Unis. Le titulaire du compte peut activer la **Zero Data Retention** (Data Controls de la console Groq) pour supprimer aussi cette exception. Source : [Groq — Your Data](https://console.groq.com/docs/your-data).
+- **Microsoft** : `edge-tts` utilise le service de lecture à voix haute du navigateur Edge. Ce n'est pas une API officielle, et Microsoft ne publie pas de durée de conservation propre à ce service. C'est pour ça qu'on n'y envoie que les réponses du coach, jamais la voix ni les photos de l'élève, et que la réponse vocale est désactivée par défaut.
+
+**Ce qui reste chez toi**
+
+- Ton profil, tes chapitres, tes notions et tes résultats restent sur ton ordinateur, dans `data/coach.db`, exclu de Git.
+- Les photos et l'audio ne sont pas stockés : seul le texte utile au suivi est conservé (texte du cours, notions, résultats).
 - La conversation n'est pas enregistrée : elle est effacée quand tu fermes l'onglet ou cliques sur « Nouvelle conversation ».
+- **Aucun log** : l'application n'écrit ni messages, ni audio, ni images dans le terminal ou dans un fichier. Les seuls `print` du projet sont dans les tests à la main (`if __name__ == "__main__"`). Le test `test_aucun_print_hors_des_tests_manuels` (dans `tests/test_profil.py`) le vérifie.
+
+**Conseils**
+
+- N'envoie pas d'informations personnelles sensibles (santé, adresse, mots de passe…).
+- Un élève de **moins de 15 ans** doit lire l'avertissement avec un parent : en France, c'est l'âge à partir duquel on peut consentir seul au traitement de ses données en ligne.
 
 ---
 
@@ -212,7 +234,7 @@ Une **injection de prompt**, c'est une phrase cachée dans un cours ou une photo
 
 ```
 Explik-AI/
-├── app.py                  Questionnaire d'accueil + chat
+├── app.py                  Questionnaire d'accueil, avertissement RGPD, chat
 ├── config.py               Modèles, paramètres, lecture des clés depuis .env
 ├── pages/
 │   ├── 1_objectifs.py      Objectifs de révision
@@ -305,7 +327,7 @@ Le profil de l'élève, lui, n'est pas dans l'historique. Il est relu en base et
 
 ## La suite
 
-- **MVP** : enregistrement des scores du quiz, vidéos YouTube conseillées, avertissement RGPD.
+- **MVP** : enregistrement des scores du quiz, vidéos YouTube conseillées.
 - **Après le MVP** :
   - un **RAG** sur les programmes officiels de SVT (collège et lycée), avec citation des sources ;
   - un agent **Analyse** pour les questions d'analyse de documents et d'argumentation, corrigées avec une grille de critères ;
