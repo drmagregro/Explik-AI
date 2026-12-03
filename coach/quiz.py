@@ -3,9 +3,14 @@ qui vise en priorité ses notions fragiles.
 
 Le modèle écrit les questions, mais c'est le code qui corrige : on compare la lettre
 choisie à la bonne réponse. Une correction fiable, et la même à chaque fois.
+
+Tâche 24 : chaque quiz est enregistré en base comme une séance. Chaque réponse y est
+gardée avec sa notion, puis la séance reçoit le score et la durée. C'est ce qui nourrit
+notions_a_revoir, les notions fragiles du quiz suivant et les pages de suivi.
 """
 import json
 import re
+import time
 from dataclasses import dataclass, field
 
 import config
@@ -76,6 +81,8 @@ class Quiz:
     position: int = 0                                     # numéro de la question posée (0 = la 1re)
     bonnes: int = 0
     erreurs: list[dict] = field(default_factory=list)     # questions ratées, avec leur notion
+    seance_id: int | None = None                          # la séance en base (tâche 24)
+    debut: float = 0.0                                    # pour calculer la durée
 
     @property
     def termine(self) -> bool:
@@ -95,6 +102,9 @@ class GestionnaireQuiz:
         self.service = service or ServiceLLM()
         self.base = base or BaseDeDonnees()
         self.quiz: Quiz | None = None   # un seul quiz en cours (l'appli n'a qu'un élève)
+        # time.monotonic : un chronomètre qui ne recule jamais (changement d'heure, synchro).
+        # Gardé dans un attribut pour qu'un test puisse le remplacer par une fausse horloge.
+        self.horloge = time.monotonic
 
     def _demande(self, chapitre: dict, nombre: int) -> str:
         """Construit la demande : consigne + niveau de l'élève + notions fragiles + cours."""
@@ -102,8 +112,10 @@ class GestionnaireQuiz:
         profil = self.base.obtenir_profil() or {}
         fragiles = [n["nom"] for n in self.base.taux_reussite_par_notion(chapitre["id"])
                     if n["taux_reussite"] is not None and n["taux_reussite"] < SEUIL_NOTION_FRAGILE]
+        connues = [n["nom"] for n in self.base.lister_notions(chapitre["id"])]
         return (f"{consigne}\n\n"
                 f"Nombre de questions : {nombre}\n"
+                f"Notions déjà connues du chapitre : {', '.join(connues) or 'aucune'}\n"
                 f"Niveau de l'élève : {profil.get('niveau_actuel') or 'inconnu'} "
                 f"(visé : {profil.get('niveau_vise') or 'inconnu'})\n"
                 f"Difficultés signalées : {profil.get('difficultes') or 'aucune'}\n"
@@ -130,7 +142,17 @@ class GestionnaireQuiz:
                     raise ErreurService("Le modèle n'a pas renvoyé de quiz lisible. "
                                         "Réessaie dans un instant.") from erreur
 
-        self.quiz = Quiz(chapitre_id, chapitre["titre"], questions[:nombre])
+        questions = questions[:nombre]
+        # Un quiz commencé et remplacé avant la fin : sa séance est marquée manquée
+        if self.quiz is not None and not self.quiz.termine and self.quiz.seance_id:
+            self.base.abandonner_seance(self.quiz.seance_id)
+        # Chaque notion du QCM est rattachée à une notion du chapitre (créée au besoin)
+        for q in questions:
+            q["notion_id"] = (self.base.trouver_ou_creer_notion(chapitre_id, q["notion"])
+                              if q["notion"] else None)
+        seance_id = self.base.ajouter_seance("quiz", chapitre_id)
+        self.quiz = Quiz(chapitre_id, chapitre["titre"], questions,
+                         seance_id=seance_id, debut=self.horloge())
         return {"chapitre": chapitre["titre"], "question": self.quiz.question_a_poser()}
 
     def corriger(self, reponse: str) -> dict:
@@ -148,6 +170,8 @@ class GestionnaireQuiz:
             quiz.bonnes += 1
         else:
             quiz.erreurs.append({"question": q["question"], "notion": q["notion"]})
+        # Enregistrée tout de suite : si l'élève s'arrête en route, ses réponses comptent déjà
+        self.base.enregistrer_reponse(quiz.seance_id, q["question"], correcte, q["notion_id"])
         quiz.position += 1
 
         resultat = {
@@ -158,9 +182,34 @@ class GestionnaireQuiz:
             "notion": q["notion"],
         }
         if quiz.termine:
-            notions = sorted({e["notion"] for e in quiz.erreurs if e["notion"]})
-            resultat["fin_du_quiz"] = {"score": f"{quiz.bonnes}/{len(quiz.questions)}",
-                                       "notions_a_revoir": notions}
+            resultat["fin_du_quiz"] = self._terminer(quiz)
         else:
             resultat["question_suivante"] = quiz.question_a_poser()
         return resultat
+
+    def _terminer(self, quiz: Quiz) -> dict:
+        """Ferme la séance en base (score, durée) et prépare le bilan à présenter."""
+        # Au moins 1 minute : un quiz fini en 40 secondes ne doit pas afficher « 0 min »
+        minutes = max(1, round((self.horloge() - quiz.debut) / 60))
+        self.base.terminer_seance(quiz.seance_id, quiz.bonnes, len(quiz.questions), minutes)
+        bilan = {
+            "score": f"{quiz.bonnes}/{len(quiz.questions)}",
+            "duree_minutes": minutes,
+            "notions_a_revoir": sorted({e["notion"] for e in quiz.erreurs if e["notion"]}),
+        }
+        progression = self._progression(quiz)
+        if progression:
+            bilan["progression"] = progression
+        return bilan
+
+    def _progression(self, quiz: Quiz) -> str | None:
+        """Compare ce quiz au précédent sur le même chapitre, en pourcentage de bonnes réponses."""
+        precedents = [s for s in self.base.historique_quiz(quiz.chapitre_id)
+                      if s["id"] != quiz.seance_id and s["score_max"]]
+        if not precedents:
+            return None   # premier quiz sur ce chapitre : rien à comparer
+        dernier = precedents[-1]
+        avant = round(100 * dernier["score"] / dernier["score_max"])
+        maintenant = round(100 * quiz.bonnes / len(quiz.questions))
+        return (f"{maintenant} % de bonnes réponses, contre {avant} % au quiz précédent "
+                f"sur ce chapitre ({maintenant - avant:+d} points)")
