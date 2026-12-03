@@ -22,6 +22,8 @@ def _cle_obligatoire(nom: str) -> str:
 
 
 GROQ_API_KEY = _cle_obligatoire("GROQ_API_KEY")
+# Facultative : sans elle, le coach fonctionne mais ne propose pas de vidéos
+YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
 
 LLM_MODEL = "openai/gpt-oss-120b"
 VISION_MODEL = "qwen/qwen3.8-27b"   
@@ -44,6 +46,16 @@ STT_MODEL = "whisper-large-v3-turbo"
 STT_LANGUE = "fr"
 STT_TIMEOUT_SECONDES = 30
 AUDIO_FREQUENCE_HZ = 16000
+
+# Synthèse vocale (edge-tts : gratuit, sans clé). Autres voix : fr-FR-HenriNeural,
+# fr-FR-VivienneMultilingualNeural (liste complète : edge-tts --list-voices)
+TTS_VOIX = "fr-FR-DeniseNeural"
+TTS_VITESSE = "+0%"          # "+15%" pour parler plus vite, "-10%" plus lentement
+TTS_TIMEOUT_SECONDES = 30
+# Vidéos conseillées (API YouTube Data : une recherche coûte 100 unités sur 10 000 par jour)
+YOUTUBE_NOMBRE_VIDEOS = 3
+YOUTUBE_TIMEOUT_SECONDES = 10
+
 IMAGE_COTE_MAX = 1600       
 IMAGE_QUALITE_JPEG = 85    
 

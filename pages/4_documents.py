@@ -2,6 +2,7 @@ import time
 
 import streamlit as st
 
+from coach.anki import construire_paquet
 from coach.contenus import GenerateurContenus
 from coach.cours import ImportateurCours
 from services.erreurs import ErreurService
@@ -57,6 +58,10 @@ def afficher_ajout_cours() -> None:
                 return
         st.success(f"Chapitre « {chapitre['titre']} » ajouté en {chapitre['matiere']}. "
                    f"Notions : {', '.join(chapitre['notions']) or 'aucune'}.")
+        if chapitre["consignes_ignorees"]:
+            st.warning("🛡️ Ce cours contient une phrase qui ressemble à une consigne donnée au "
+                       "coach. Elle est gardée comme du texte, mais le coach ne lui obéira pas : "
+                       + " ; ".join(chapitre["consignes_ignorees"]))
         if chapitre["passages_incertains"]:
             st.warning("Passages difficiles à lire, à vérifier dans ton cours : "
                        + " ; ".join(chapitre["passages_incertains"]))
@@ -170,3 +175,7 @@ for matiere in matieres:
             if cartes:
                 st.caption("Générées par une IA à partir de ton cours : relis-les avant de t'y fier.")
                 afficher_revision(chapitre["id"], cartes)
+                deck = f"{matiere['nom']}::{chapitre['titre']}"
+                st.download_button(f"Exporter vers Anki ({len(cartes)} cartes, deck « {deck} »)",
+                                   construire_paquet(deck, cartes), file_name=f"{chapitre['titre']}.apkg",
+                                   mime="application/octet-stream", key=f"anki_{chapitre['id']}")
