@@ -40,6 +40,50 @@ def obtenir_orchestrateur() -> Orchestrateur:
     return Orchestrateur(obtenir_service_llm(), obtenir_base())
 
 
+class AvertissementRGPD:
+    """Dit à l'élève où partent ses données, avant qu'il n'envoie quoi que ce soit (tâche 44).
+
+    Son accord (« J'ai compris ») est gardé en base, dans profil.rgpd_accepte :
+    le message ne revient pas à chaque lancement, mais reste consultable dans la barre latérale.
+    """
+
+    TEXTE = (
+        "- Ce que tu écris, tes **photos** et ta **voix** sont envoyés à **Groq** (serveurs aux "
+        "États-Unis) pour que le coach puisse répondre. Groq ne les garde pas, sauf jusqu'à "
+        "30 jours en cas d'erreur technique ou d'abus suspecté.\n"
+        "- Si tu actives la **réponse vocale**, le texte des réponses du coach est envoyé à "
+        "**Microsoft** pour fabriquer la voix.\n"
+        "- Ton profil, tes cours et tes résultats restent **sur cet ordinateur**. Les photos et "
+        "l'audio ne sont pas gardés.\n"
+        "- N'envoie **pas d'informations personnelles sensibles** (santé, adresse, mots de "
+        "passe…).\n"
+        "- Si tu as **moins de 15 ans**, lis ce message avec un parent."
+    )
+    CASE = "J'ai compris comment mes données sont utilisées"
+
+    def __init__(self, base: BaseDeDonnees):
+        self.base = base
+
+    def est_necessaire(self) -> bool:
+        return not self.base.rgpd_accepte()
+
+    def afficher(self) -> None:
+        """Écran affiché tant que l'élève n'a pas accepté (profil créé avant la tâche 44, seed)."""
+        st.title("Explik AI")
+        st.subheader("🔒 Avant de continuer : tes données")
+        st.markdown(self.TEXTE)
+        compris = st.checkbox(self.CASE)
+        if st.button("Continuer", type="primary", disabled=not compris):
+            self.base.accepter_rgpd()
+            st.rerun()
+
+    @classmethod
+    def afficher_rappel(cls) -> None:
+        """Le même message, replié dans la barre latérale : consultable à tout moment."""
+        with st.expander("🔒 Tes données"):
+            st.markdown(cls.TEXTE)
+
+
 class QuestionnaireAccueil:
     """Première connexion : recueille ce dont le coach a besoin pour planifier (tâche 17).
 
@@ -77,18 +121,25 @@ class QuestionnaireAccueil:
                                       min_value=10, max_value=480, value=45, step=5)
             difficultes = st.text_area("Difficultés connues (facultatif)",
                                        placeholder="Ex. : je confonds mitose et méiose")
+            # Avertissement RGPD (tâche 44) : lu et accepté avant le premier message
+            st.markdown("**🔒 Tes données**")
+            st.markdown(AvertissementRGPD.TEXTE)
+            compris = st.checkbox(AvertissementRGPD.CASE)
             valide = st.form_submit_button("Commencer", type="primary")
 
         if valide:
             self._enregistrer(prenom, type_objectif, precision, matieres, niveau_actuel,
-                              niveau_vise, echeance, minutes, difficultes)
+                              niveau_vise, echeance, minutes, difficultes, compris)
 
     def _enregistrer(self, prenom: str, type_objectif: str, precision: str, matieres: str,
                      niveau_actuel: str, niveau_vise: str, echeance: date, minutes: int,
-                     difficultes: str) -> None:
+                     difficultes: str, compris: bool) -> None:
         noms_matieres = [m.strip() for m in matieres.split(",") if m.strip()]
         if not prenom.strip() or not precision.strip() or not noms_matieres:
             st.error("Indique au moins ton prénom, ce que tu prépares et une matière.")
+            return
+        if not compris:
+            st.error("Lis le message sur tes données et coche « J'ai compris » pour commencer.")
             return
         # Les matières d'abord : le profil marque la fin du questionnaire. Si on l'écrivait
         # en premier et que la suite échouait, le questionnaire ne reviendrait plus.
@@ -102,6 +153,7 @@ class QuestionnaireAccueil:
             minutes_par_jour=int(minutes),
             difficultes=difficultes.strip(),
         )
+        self.base.accepter_rgpd()   # après le profil : la ligne profil doit exister
         st.rerun()
 
 
@@ -136,6 +188,7 @@ class InterfaceChat:
             # key= : Streamlit garde la position de l'interrupteur d'un message à l'autre
             st.toggle("🔊 Réponse vocale", key=self.CLE_VOIX,
                       help="Le coach lit chaque réponse à voix haute.")
+            AvertissementRGPD.afficher_rappel()
 
     def afficher_historique(self) -> None:
         for message in self.historique:
@@ -345,11 +398,15 @@ class InterfaceChat:
 
 
 def main() -> None:
-    """Point d'entrée : questionnaire à la première connexion, chat ensuite."""
+    """Point d'entrée : questionnaire à la première connexion, puis avertissement RGPD
+    s'il n'a pas encore été accepté, chat ensuite."""
     st.set_page_config(page_title="Coach de révision", page_icon="🎓")
     questionnaire = QuestionnaireAccueil(obtenir_base())
+    avertissement = AvertissementRGPD(obtenir_base())
     if questionnaire.est_necessaire():
         questionnaire.afficher()
+    elif avertissement.est_necessaire():
+        avertissement.afficher()
     else:
         InterfaceChat(obtenir_orchestrateur(), ServiceImage(), obtenir_service_stt(),
                       obtenir_service_tts()).lancer()
