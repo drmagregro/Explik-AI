@@ -3,6 +3,8 @@
 Tâche 23 : il crée un QCM personnalisé (coach/quiz.py) et le fait passer question par
 question. La correction est faite par le code, l'agent se contente de la présenter.
 
+Tâche 53 : il lance aussi des examens blancs chronométrés sur plusieurs chapitres.
+
 Test seul : python -m agents.quiz
 """
 from agents import Agent
@@ -16,8 +18,9 @@ class AgentQuiz(Agent):
     description = (
         "Agent Quiz : interroge l'élève sur un chapitre avec un QCM adapté à son niveau, "
         "corrige ses réponses et explique une notion mal comprise avec des exemples. "
-        "À utiliser quand l'élève veut être interrogé, s'entraîner, répond à une question de quiz "
-        "ou veut se faire expliquer une notion."
+        "Il lance aussi des examens blancs chronométrés sur plusieurs chapitres. "
+        "À utiliser quand l'élève veut être interrogé, s'entraîner, passer un examen blanc, "
+        "répond à une question de quiz ou veut se faire expliquer une notion."
     )
     fichier_prompt = "quiz.md"
 
@@ -55,7 +58,61 @@ class AgentQuiz(Agent):
              "required": ["reponse"]},
             self.gestionnaire.corriger,
         )
-        return [creer, corriger]
+        return [creer, corriger, *self._outils_examen()]
+
+    def _outils_examen(self) -> list[Outil]:
+        def creer_examen(chapitre_ids: list[int], nombre_questions: int = 10,
+                         duree_minutes: int | None = None):
+            examen = self.gestionnaire.creer_examen(chapitre_ids, nombre_questions, duree_minutes)
+            # Le sujet en texte : bien plus court que du JSON, pour tenir dans la réponse d'un outil
+            sujet = "\n\n".join(
+                f"{q['numero']}. [{q['chapitre']}] {q['question']}\n"
+                + "\n".join(f"{lettre}) {texte}" for lettre, texte in q["choix"].items())
+                for q in examen["questions"])
+            return {"titre": examen["titre"], "duree_minutes": examen["duree_minutes"],
+                    "nombre_questions": len(examen["questions"]), "sujet": sujet}
+
+        def rendre_examen(reponses: list[str]):
+            bilan = self.gestionnaire.rendre_examen(reponses)
+            if "erreur" in bilan:
+                return bilan
+            # Le sujet est déjà dans la conversation : on ne renvoie pas les énoncés. Justes : juste
+            # le numéro ; fautes : réponse, bonne réponse et explication
+            bilan["correction"] = [
+                {"numero": c["numero"], "correcte": True} if c["correcte"] else
+                {k: c[k] for k in ("numero", "notion", "reponse_eleve", "bonne_reponse", "explication")}
+                for c in bilan["correction"]]
+            return bilan
+
+        creer = Outil(
+            "creer_examen",
+            "Crée un examen blanc chronométré qui mélange un ou plusieurs chapitres et lance le chrono. "
+            "Renvoie le sujet complet à présenter à l'élève (toutes les questions d'un coup) et sa durée. "
+            "Remplace l'examen en cours.",
+            {"type": "object",
+             "properties": {
+                 "chapitre_ids": {"type": "array", "items": {"type": "integer"},
+                                  "description": "Identifiants des chapitres, donnés par lister_chapitres."},
+                 "nombre_questions": {"type": "integer",
+                                      "description": "Nombre de questions (10 par défaut et au maximum)."},
+                 "duree_minutes": {"type": "integer",
+                                   "description": "Durée en minutes (par défaut 1 min 30 par question)."},
+             },
+             "required": ["chapitre_ids"]},
+            creer_examen,
+        )
+        rendre = Outil(
+            "rendre_examen",
+            "Corrige l'examen blanc en cours à partir des réponses de l'élève, l'enregistre et renvoie "
+            "la note, le temps, le score par notion et la correction.",
+            {"type": "object",
+             "properties": {"reponses": {"type": "array", "items": {"type": "string"},
+                                         "description": "Une réponse (A, B, C ou D) par question, dans "
+                                                        "l'ordre ; chaîne vide si l'élève n'a pas répondu."}},
+             "required": ["reponses"]},
+            rendre_examen,
+        )
+        return [creer, rendre]
 
 
 if __name__ == "__main__":

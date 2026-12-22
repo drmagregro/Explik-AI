@@ -155,5 +155,98 @@ class TestScores(unittest.TestCase):
         self.assertIn("Notions déjà connues du chapitre : dérivée d'un produit", demande)
 
 
+class TestExamen(unittest.TestCase):
+    """Tâche 53 : examen blanc chronométré, multi-chapitres, noté et enregistré."""
+
+    def setUp(self):
+        self.dossier = tempfile.TemporaryDirectory()
+        self.base = BaseDeDonnees(Path(self.dossier.name) / "test.db")
+        matiere = self.base.ajouter_matiere("Maths")
+        self.derivees = self.base.ajouter_chapitre(matiere, "Dérivées", texte="(uv)' = u'v + uv'.")
+        self.limites = self.base.ajouter_chapitre(matiere, "Limites", texte="Une limite est…")
+        self.service = MagicMock()
+        self.service.generer.return_value = ReponseLLM(json.dumps(QUESTIONS), 10, 10)
+        self.examen = GestionnaireQuiz(self.service, self.base)
+        self.temps = 0.0
+        self.examen.horloge = lambda: self.temps
+
+    def tearDown(self):
+        self.dossier.cleanup()
+
+    def test_melange_les_chapitres_sans_donner_les_reponses(self):
+        sujet = self.examen.creer_examen([self.derivees, self.limites], 4)
+        self.assertEqual([q["chapitre"] for q in sujet["questions"]],
+                         ["Dérivées", "Dérivées", "Limites", "Limites"])
+        self.assertEqual(sujet["duree_minutes"], 6)   # 4 questions × 1 min 30
+        self.assertNotIn("bonne_reponse", json.dumps(sujet))
+        self.assertEqual(self.service.generer.call_count, 2)   # un appel par chapitre
+
+    def test_chrono_et_note_enregistree(self):
+        self.examen.creer_examen([self.derivees, self.limites], 4, duree_minutes=10)
+        self.temps = 240
+        self.assertEqual(self.examen.temps_restant(), 360)
+        bilan = self.examen.rendre_examen(["B", "A", "B", ""])   # 2 justes, 1 fausse, 1 sans réponse
+        self.assertEqual((bilan["score"], bilan["note_sur_20"]), ("2/4", 10.0))
+        self.assertEqual((bilan["duree_minutes"], bilan["temps_depasse"], bilan["sans_reponse"]), (4, False, 1))
+        self.assertEqual(bilan["score_par_notion"], {"Dérivées usuelles": "2/2", "Dérivée d'un produit": "0/2"})
+        self.assertEqual(bilan["notions_a_revoir"], ["Dérivée d'un produit"])
+        self.assertEqual(len(bilan["correction"]), 4)
+        seance = self.base.lister_seances("faite")[0]
+        self.assertEqual((seance["activite"], seance["score"], seance["score_max"], seance["duree_minutes"]),
+                         ("examen", 2, 4, 4))
+        self.assertEqual(len(self.base._lire("SELECT * FROM reponses WHERE seance_id = ?", (seance["id"],))), 4)
+
+    def test_temps_depasse_signale_mais_corrige(self):
+        self.examen.creer_examen([self.derivees], 2, duree_minutes=1)
+        self.temps = 100
+        self.assertLess(self.examen.temps_restant(), 0)
+        bilan = self.examen.rendre_examen(["B", "B"])
+        self.assertTrue(bilan["temps_depasse"])
+        self.assertEqual(bilan["score"], "2/2")
+
+    def test_rendre_deux_fois_ou_sans_examen(self):
+        self.assertIn("erreur", self.examen.rendre_examen(["A"]))
+        self.examen.creer_examen([self.derivees], 2)
+        self.examen.rendre_examen(["B", "B"])
+        self.assertIn("erreur", self.examen.rendre_examen(["B", "B"]))
+
+    def test_nombre_de_reponses_incorrect_n_enregistre_rien(self):
+        self.examen.creer_examen([self.derivees], 2)
+        self.assertIn("erreur", self.examen.rendre_examen(["B"]))
+        self.assertEqual(self.base.lister_seances("faite"), [])
+
+    def test_examen_remplace_marque_manque(self):
+        self.examen.creer_examen([self.derivees], 2)
+        self.examen.creer_examen([self.derivees], 2)
+        self.assertEqual(len(self.base.lister_seances("manquee")), 1)
+
+    def test_chapitre_inconnu_ou_vide(self):
+        with self.assertRaises(ErreurService):
+            self.examen.creer_examen([999])
+        with self.assertRaises(ErreurService):
+            self.examen.creer_examen([])
+
+    def test_n_entre_pas_dans_la_progression_des_quiz(self):
+        self.examen.creer_examen([self.derivees], 2)
+        self.examen.rendre_examen(["B", "B"])
+        self.assertEqual(self.base.historique_quiz(self.derivees), [])
+
+    def test_outils_de_l_agent_tiennent_dans_la_limite(self):
+        from agents.quiz import AgentQuiz
+        from tools import BoiteAOutils, TAILLE_MAX_RESULTAT
+        grosses = [{"question": f"Question {i} assez longue pour ressembler à un vrai sujet de SVT ?",
+                    "choix": [f"Un choix détaillé numéro {j} de la question {i}, avec des mots" for j in range(4)],
+                    "bonne_reponse": "A", "explication": "Une explication de deux phrases. " * 3,
+                    "notion": f"Notion {i}"} for i in range(10)]
+        self.service.generer.return_value = ReponseLLM(json.dumps(grosses), 10, 10)
+        boite = BoiteAOutils(AgentQuiz(self.service).outils())
+        sujet = boite.executer("creer_examen", json.dumps({"chapitre_ids": [self.derivees]}))
+        self.assertLess(len(sujet), TAILLE_MAX_RESULTAT)
+        self.assertIn("10. ", json.loads(sujet)["sujet"])
+        bilan = boite.executer("rendre_examen", json.dumps({"reponses": ["B"] * 10}))   # tout faux
+        self.assertLess(len(bilan), TAILLE_MAX_RESULTAT)
+        self.assertEqual(json.loads(bilan)["score"], "0/10")
+
+
 if __name__ == "__main__":
     unittest.main()
