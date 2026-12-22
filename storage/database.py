@@ -193,6 +193,24 @@ class BaseDeDonnees:
             (activite, chapitre_id, date_prevue),
         )
 
+    def remplacer_programme(self, seances: list[tuple]) -> None:
+        """Remplace le programme prévu par (activite, chapitre_id, date_prevue, duree_minutes).
+
+        Seules les séances prévues avec une date sont supprimées : les séances faites et les
+        quiz en cours (sans date prévue) ne sont jamais touchés.
+        """
+        with self._connexion() as con:
+            con.execute("DELETE FROM seances WHERE statut = 'prevue' AND date_prevue IS NOT NULL")
+            con.executemany(
+                "INSERT INTO seances (activite, chapitre_id, date_prevue, duree_minutes) VALUES (?, ?, ?, ?)",
+                seances,
+            )
+
+    def lister_programme(self) -> list[dict]:
+        """Les séances prévues, dans l'ordre des dates."""
+        return self._lire("SELECT * FROM seances WHERE statut = 'prevue' AND date_prevue IS NOT NULL "
+                          "ORDER BY date_prevue, id")
+
     def terminer_seance(self, seance_id: int, score: float, score_max: float,
                         duree_minutes: int) -> None:
         self._ecrire(
