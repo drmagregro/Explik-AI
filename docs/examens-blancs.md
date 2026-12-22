@@ -38,8 +38,7 @@ Les deux utilisent le même code, dans `coach/quiz.py`.
 ## Limites et suite
 
 - Seulement des QCM. La question argumentée corrigée par grille (tâches 53 / 64) et l'inspiration des sujets officiels par RAG (tâches 65 / 68) ne sont pas encore dans `dev` : elles viendront s'ajouter à `creer_examen` et `rendre_examen`.
-- L'examen en cours vit en mémoire : si l'application redémarre, il est perdu.
-- Pas de remise en cours d'un examen : un rechargement de la page garde l'examen tant que la session Streamlit reste ouverte.
+- L'examen en cours vit en mémoire : si l'application redémarre ou si la page du navigateur est rechargée, il est perdu.
 
 ## Tester
 
