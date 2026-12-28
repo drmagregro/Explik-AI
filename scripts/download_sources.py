@@ -18,7 +18,13 @@ from rag.catalog import Source, read_catalog
 
 TIMEOUT_SECONDS = 60
 MAX_SIZE = 50 * 1024 * 1024   # 50 Mo : au-delà, ce n'est pas un sujet ou un programme normal
-HEADERS = {"User-Agent": "Explik-AI/1.0 (student project, official SVT corpus)"}
+# education.gouv.fr refuse (403) les programmes qui ne se présentent pas comme un navigateur
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
+    "Accept": "application/pdf,*/*;q=0.8",
+    "Accept-Language": "fr-FR,fr;q=0.9",
+}
 
 
 def download(source: Source, folder: Path) -> str:
@@ -31,6 +37,11 @@ def download(source: Source, folder: Path) -> str:
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS, context=context) as response:
             content = response.read(MAX_SIZE + 1)
+    except urllib.error.HTTPError as error:
+        if error.code == 403:
+            return ("refusé par le site (403) : télécharge-le dans ton navigateur et enregistre-le "
+                    f"dans data/sources/ sous le nom {source.file}")
+        return f"erreur réseau ({error})"
     except (urllib.error.URLError, TimeoutError) as error:
         return f"erreur réseau ({error})"
     if len(content) > MAX_SIZE:

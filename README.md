@@ -187,7 +187,7 @@ python -m agents.suivi                 # l'agent Suivi (programme de révision, 
 ### Lancer les tests
 
 ```bash
-python -m unittest tests.test_anki tests.test_catalog tests.test_fiches tests.test_planning tests.test_profil tests.test_quiz tests.test_tts tests.test_videos
+python -m unittest tests.test_anki tests.test_catalog tests.test_fiches tests.test_planning tests.test_profil tests.test_quiz tests.test_rag_index tests.test_tts tests.test_videos
 ```
 
 Résultat attendu : **88 tests OK**. Les tests n'appellent pas l'API et n'utilisent pas le réseau : le modèle et les sites sont remplacés par des faux.
@@ -352,6 +352,7 @@ Explik-AI/
 ├── data/                   Base SQLite et PDF du corpus (hors Git)
 ├── requirements.txt
 └── .env.example            Modèle du fichier .env (sans valeurs)
+
 ```
 
 ---
@@ -404,6 +405,13 @@ Le profil de l'élève, lui, n'est pas dans l'historique. Il est relu en base et
 | **Prompts en markdown** | Modifiables sans toucher au code, relus à chaque appel |
 
 ---
+**Construire l'index du RAG** (après le téléchargement) :
+
+```bash
+python -m scripts.indexer
+```
+
+Le script découpe les PDF en morceaux de 300 à 500 mots, calcule leurs embeddings en local (modèle `intfloat/multilingual-e5-small`, environ 470 Mo téléchargés la première fois) et les range dans `data/index/` (ChromaDB, hors Git). Il se termine par une recherche de contrôle « méiose brassage ».
 
 ## La suite
 

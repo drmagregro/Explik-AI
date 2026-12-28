@@ -69,3 +69,11 @@ DB_PATH = DATA_DIR / "coach.db"
 # Corpus officiel pour le RAG (tâche 62) : le catalogue est dans Git, les PDF non
 SOURCES_CATALOG = ROOT_DIR / "sources" / "catalog.yaml"
 SOURCES_DIR = DATA_DIR / "sources"
+
+# RAG (tâche 63) : découpage des PDF, embeddings locaux, index ChromaDB
+INDEX_DIR = DATA_DIR / "index"
+INDEX_COLLECTION = "svt"
+EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
+CHUNK_MIN_WORDS = 300
+CHUNK_MAX_WORDS = 500
+CHUNK_OVERLAP_WORDS = 50

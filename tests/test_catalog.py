@@ -70,6 +70,15 @@ class TestCatalog(unittest.TestCase):
         with self.assertRaisesRegex(InvalidCatalog, "file"):
             read_catalog(self.write(VALID_ENTRY.replace("program_2nde.pdf", "../../app.py")))
 
+    def test_pages_field(self):
+        sources = read_catalog(self.write(VALID_ENTRY + "  pages: 112-121\n"))
+        self.assertEqual(sources[0].page_range(), (112, 121))
+        self.assertIsNone(read_catalog(self.write(VALID_ENTRY))[0].page_range())
+
+    def test_bad_pages_rejected(self):
+        for pages in ("112", "121-112", "0-3", "a-b"):
+            with self.subTest(pages=pages), self.assertRaisesRegex(InvalidCatalog, "pages"):
+                read_catalog(self.write(VALID_ENTRY + f"  pages: {pages}\n"))
     def test_duplicate_rejected(self):
         with self.assertRaisesRegex(InvalidCatalog, "double"):
             read_catalog(self.write(VALID_ENTRY + VALID_ENTRY))

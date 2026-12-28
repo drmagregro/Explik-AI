@@ -81,3 +81,14 @@ Ce journal garde la trace des choix du projet : ce qu'on a décidé, ce qu'on a 
 - **Alternatives envisagées** : export CSV (import manuel, pas de design) ; identifiants aléatoires à chaque export.
 - **Raison** : avec des identifiants stables, un ré-export met à jour les cartes dans Anki au lieu de les dupliquer. Le `.apkg` s'importe d'un double-clic.
 - **Résultat** : import réussi dans Anki. La première version, sans style, a été jugée trop basique : un CSS a été ajouté (carte arrondie, étiquettes Question / Réponse, mode sombre).
+
+
+## RAG : ingestion et index (tâche 63)
+
+- **Découpage** : morceaux de 300 à 500 mots, coupés de préférence sur les titres (Thème, Notions, Capacités, Exercice), 50 mots de chevauchement sinon.
+- **Métadonnées** : niveau, type, source, page, thème (+ titre, lien et année pour citer la source).
+- **Embeddings** : `intfloat/multilingual-e5-small` en local sur CPU (Groq ne fait pas d'embeddings), préfixes `passage:` / `query:`.
+- **Index** : ChromaDB persistant dans `data/index/` (hors Git), reconstruit de zéro par `python -m scripts.indexer`.
+- **Cycle 4** : on n'indexe que les pages SVT du document (champ `pages` du catalogue), car il contient toutes les matières.
+- **Mesures** (Mac de …, date …) : … morceaux, construit en … s.
+- **Contrôle** : « méiose brassage » → … (niveau et document des 3 premiers résultats).
