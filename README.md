@@ -170,6 +170,21 @@ python -m unittest tests.test_anki tests.test_cours tests.test_fiches tests.test
 
 Les tests n'appellent pas l'API : le modèle est remplacé par un faux.
 
+### Sources officielles (corpus du futur RAG)
+
+Le coach s'appuiera sur les textes officiels de SVT : programmes (cycle 4, 2nde, 1re spé, Tle spé) et sujets du bac publiés par l'Éducation nationale.
+
+- `sources/catalog.yaml` : la liste des documents (titre, niveau, type, année, lien officiel). C'est le seul fichier du corpus dans Git.
+- Les PDF sont téléchargés dans `data/sources/`, qui est ignoré par Git : on ne redistribue pas les fichiers, on garde seulement leur lien officiel.
+
+```bash
+python -m scripts.download_sources
+```
+
+Le script peut être relancé sans risque : les fichiers déjà présents sont ignorés. Un lien mort est signalé par ✗.
+
+**Ajouter un document :** ajoute une entrée dans le catalogue, puis lance `python -m unittest tests.test_catalog`. Le code refuse tout lien qui n'est pas en https sur un site officiel (education.gouv.fr, Éduscol, sites académiques `ac-xxx.fr`). Jamais de corrigés de sites privés.
+
 ### ⚠️ Données et confidentialité (RGPD)
 
 **Où partent les données**
@@ -300,6 +315,10 @@ Explik-AI/
 ├── data/                   Base SQLite (hors Git)
 ├── requirements.txt
 └── .env.example            Modèle du fichier .env (sans valeurs)
+├── rag/                  # RAG sur les textes officiels (tâche 62 : catalogue)
+├── scripts/              # scripts à lancer à la main (téléchargement du corpus)
+├── sources/
+│   └── catalog.yaml      # liste des documents officiels du corpus
 ```
 
 ---

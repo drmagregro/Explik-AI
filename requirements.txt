@@ -5,3 +5,4 @@ pillow
 edge-tts
 genanki
 certifi
+pyyaml
