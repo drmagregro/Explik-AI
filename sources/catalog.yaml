@@ -1,0 +1,151 @@
+# Corpus officiel de SVT (tâche 62) : la matière première du RAG.
+#
+# Une entrée par document. Les PDF ne sont PAS dans Git : ils sont téléchargés dans
+# data/sources/ (ignoré par Git) avec : python -m scripts.download_sources
+#
+# Champs :
+#   id     identifiant unique, en minuscules avec des tirets
+#   title  ce que contient le document
+#   type   program | resource | exam
+#   level  cycle 4 | 2nde | 1re spé | Tle spé
+#   year   année de publication (programme) ou session (sujet)
+#   url    lien de téléchargement officiel (Éduscol, education.gouv.fr, site académique)
+#   file   nom du PDF dans data/sources/
+#   code   (sujets) code officiel imprimé sur le sujet, ex. 24-SVTJ1ME1
+#
+# Règle : uniquement des documents officiels. Jamais de corrigés de sites privés.
+
+# --- Programmes ----------------------------------------------------------------
+
+- id: program-cycle-4
+  title: Programme du cycle 4 (5e, 4e, 3e), version de décembre 2019 reprise au BO n° 31 du 30 juillet 2020
+  type: program
+  level: cycle 4
+  year: 2020
+  url: https://education.gouv.fr/media/14165/download
+  file: program_cycle4.pdf
+
+- id: program-2nde
+  title: Programme de SVT de seconde générale et technologique (BO spécial n° 1 du 22 janvier 2019)
+  type: program
+  level: 2nde
+  year: 2019
+  url: https://eduscol.education.fr/document/23278/download
+  file: program_2nde.pdf
+
+- id: program-1re-spe
+  title: Programme de l'enseignement de spécialité SVT de première générale
+  type: program
+  level: 1re spé
+  year: 2019
+  url: https://eduscol.education.fr/document/23281/download
+  file: program_1re_spe.pdf
+
+- id: program-tle-spe
+  title: Programme de l'enseignement de spécialité SVT de terminale générale (BO spécial n° 8 du 25 juillet 2019)
+  type: program
+  level: Tle spé
+  year: 2019
+  url: https://education.gouv.fr/media/23819/download
+  file: program_tle_spe.pdf
+
+# --- Ressources ----------------------------------------------------------------
+
+- id: exam-definition-svt
+  title: Définition de l'épreuve de spécialité SVT du bac, version consolidée de mai 2024
+  type: resource
+  level: Tle spé
+  year: 2024
+  url: https://eduscol.education.fr/document/52893/download
+  file: exam_definition_svt.pdf
+
+# --- Sujets officiels du bac (spécialité SVT) -----------------------------------
+
+- id: bac-2025-metropole-d1
+  title: Bac spé SVT 2025, métropole, jour 1 (17 juin 2025)
+  type: exam
+  level: Tle spé
+  year: 2025
+  code: 25-SVTJ1ME1
+  url: https://eduscol.education.fr/document/70801/download
+  file: bac_2025_metropole_d1.pdf
+
+- id: bac-2024-metropole-d1
+  title: Bac spé SVT 2024, métropole, jour 1 (19 juin 2024), version en gros caractères
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ1ME1
+  url: https://eduscol.education.fr/document/62485/download
+  file: bac_2024_metropole_d1.pdf
+
+- id: bac-2024-metropole-d2
+  title: Bac spé SVT 2024, métropole, jour 2
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ2ME1
+  url: https://education.gouv.fr/media/195742/download
+  file: bac_2024_metropole_d2.pdf
+
+- id: bac-2024-metropole-september
+  title: Bac spé SVT 2024, métropole, session de septembre (12 septembre 2024)
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ2ME3
+  url: https://eduscol.education.fr/document/63887/download
+  file: bac_2024_metropole_september.pdf
+
+- id: bac-2024-north-america-d2
+  title: Bac spé SVT 2024, Amérique du Nord, jour 2
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ2AN1
+  url: https://education.gouv.fr/media/195006/download
+  file: bac_2024_north_america_d2.pdf
+
+- id: bac-2024-polynesia-d1
+  title: Bac spé SVT 2024, Polynésie, jour 1
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ1PO1
+  url: https://eduscol.education.fr/document/59367/download
+  file: bac_2024_polynesia_d1.pdf
+
+- id: bac-2024-polynesia-d2
+  title: Bac spé SVT 2024, Polynésie, jour 2
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ2PO1
+  url: https://eduscol.education.fr/document/59401/download
+  file: bac_2024_polynesia_d2.pdf
+
+- id: bac-2024-abroad-g1-d2
+  title: Bac spé SVT 2024, centres étrangers groupe 1, jour 2, version en gros caractères
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTJ2G11
+  url: https://eduscol.education.fr/document/62237/download
+  file: bac_2024_abroad_g1_d2.pdf
+
+- id: bac-2024-abroad-g1-backup
+  title: Bac spé SVT 2024, centres étrangers groupe 1, sujet de secours
+  type: exam
+  level: Tle spé
+  year: 2024
+  code: 24-SVTG11BIS
+  url: https://eduscol.education.fr/document/59259/download
+  file: bac_2024_abroad_g1_backup.pdf
+
+- id: bac-specimen-2021
+  title: Bac spé SVT, sujet spécimen 2021 (modèle de l'épreuve)
+  type: exam
+  level: Tle spé
+  year: 2021
+  url: https://eduscol.education.fr/media/3302/download
+  file: bac_specimen_2021.pdf

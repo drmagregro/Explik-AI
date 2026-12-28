@@ -64,4 +64,8 @@ MAX_TOURS_AGENT = 5   # appels d'outils au maximum avant de forcer une réponse 
 CONTEXTE_AGENT_ECHANGES = 3   # derniers échanges transmis à un agent quand l'orchestrateur lui délègue
 PROMPTS_DIR = ROOT_DIR / "prompts"
 DATA_DIR = ROOT_DIR / "data"
-DB_PATH = DATA_DIR / "coach.db" 
+DB_PATH = DATA_DIR / "coach.db"
+
+# Corpus officiel pour le RAG (tâche 62) : le catalogue est dans Git, les PDF non
+SOURCES_CATALOG = ROOT_DIR / "sources" / "catalog.yaml"
+SOURCES_DIR = DATA_DIR / "sources"
