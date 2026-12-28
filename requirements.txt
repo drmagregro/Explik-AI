@@ -6,3 +6,6 @@ edge-tts
 genanki
 certifi
 pyyaml
+pymupdf
+chromadb
+sentence-transformers

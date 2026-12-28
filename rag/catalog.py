@@ -22,6 +22,7 @@ LEVELS = ("cycle 4", "2nde", "1re spé", "Tle spé")
 # Sites officiels acceptés : le ministère, Éduscol et les sites académiques (ac-xxx.fr)
 OFFICIAL_DOMAINS = ("education.gouv.fr", "education.fr")
 REQUIRED_FIELDS = ("id", "title", "type", "level", "year", "url", "file")
+OPTIONAL_FIELDS = ("code", "pages")
 
 
 class InvalidCatalog(ValueError):
@@ -38,11 +39,19 @@ class Source:
     url: str
     file: str
     code: str = ""   # code officiel imprimé sur un sujet d'examen, ex. 24-SVTJ1ME1
+    pages: str = ""  # pages du PDF à garder, ex. "112-121" (vide = tout le document)
 
     @property
     def path(self) -> Path:
         """Où le PDF est rangé une fois téléchargé."""
         return config.SOURCES_DIR / self.file
+
+    def page_range(self) -> tuple[int, int] | None:
+        """Première et dernière page à garder (numéros du lecteur PDF, à partir de 1), ou None."""
+        if not self.pages:
+            return None
+        first, last = self.pages.split("-")
+        return int(first), int(last)
 
 
 def is_official(url: str) -> bool:
@@ -64,7 +73,7 @@ def _check_entry(n: int, entry) -> Source:
     missing = [f for f in REQUIRED_FIELDS if not str(entry.get(f) or "").strip()]
     if missing:
         raise InvalidCatalog(f"Entrée {name} : champ(s) manquant(s) : {', '.join(missing)}.")
-    unknown = set(entry) - set(REQUIRED_FIELDS) - {"code"}
+    unknown = set(entry) - set(REQUIRED_FIELDS) - set(OPTIONAL_FIELDS)
     if unknown:
         raise InvalidCatalog(f"Entrée {name} : champ(s) inconnu(s) : {', '.join(sorted(unknown))}.")
     if entry["type"] not in TYPES:
@@ -79,7 +88,19 @@ def _check_entry(n: int, entry) -> Source:
     file = str(entry["file"])
     if not file.endswith(".pdf") or "/" in file or "\\" in file or file.startswith("."):
         raise InvalidCatalog(f"Entrée {name} : « file » doit être un simple nom en .pdf.")
-    return Source(**{f: entry[f] for f in REQUIRED_FIELDS}, code=str(entry.get("code") or ""))
+    pages = str(entry.get("pages") or "")
+    if pages and not _valid_pages(pages):
+        raise InvalidCatalog(f"Entrée {name} : « pages » doit ressembler à 112-121.")
+    return Source(**{f: entry[f] for f in REQUIRED_FIELDS},
+                  code=str(entry.get("code") or ""), pages=pages)
+
+
+def _valid_pages(pages: str) -> bool:
+    """Vrai pour « 112-121 » : deux nombres, le premier au moins 1 et pas plus grand que le second."""
+    parts = pages.split("-")
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        return False
+    return 1 <= int(parts[0]) <= int(parts[1])
 
 
 def read_catalog(path: Path | None = None) -> list[Source]:

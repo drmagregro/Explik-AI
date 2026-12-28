@@ -12,19 +12,22 @@
 #   url    lien de téléchargement officiel (Éduscol, education.gouv.fr, site académique)
 #   file   nom du PDF dans data/sources/
 #   code   (sujets) code officiel imprimé sur le sujet, ex. 24-SVTJ1ME1
+#   pages  (facultatif) pages du PDF à indexer, ex. 112-121, quand le document contient
+#          d'autres matières que les SVT. Numéros affichés par le lecteur PDF.
 #
 # Règle : uniquement des documents officiels. Jamais de corrigés de sites privés.
 
 # --- Programmes ----------------------------------------------------------------
 
 - id: program-cycle-4
-  title: Programme du cycle 4 (5e, 4e, 3e), version de décembre 2019 reprise au BO n° 31 du 30 juillet 2020
+  title: Programme de SVT du cycle 4 (5e, 4e, 3e), BO n° 31 du 30 juillet 2020
   type: program
   level: cycle 4
   year: 2020
-  url: https://education.gouv.fr/media/14165/download
+  url: https://eduscol.education.fr/document/621/download
   file: program_cycle4.pdf
-
+  pages: 107-116   # le PDF couvre toutes les matières du cycle 4 : on ne garde que les SVT
+  
 - id: program-2nde
   title: Programme de SVT de seconde générale et technologique (BO spécial n° 1 du 22 janvier 2019)
   type: program
@@ -46,13 +49,13 @@
   type: program
   level: Tle spé
   year: 2019
-  url: https://education.gouv.fr/media/23819/download
+  url: https://cache.media.education.gouv.fr/file/SPE8_MENJ_25_7_2019/11/4/spe252_annexe_1159114.pdf
   file: program_tle_spe.pdf
 
 # --- Ressources ----------------------------------------------------------------
 
 - id: exam-definition-svt
-  title: Définition de l'épreuve de spécialité SVT du bac, version consolidée de mai 2024
+  title: Définition de l'épreuve de spécialité SVT du bac, version consolidée d'août 2024
   type: resource
   level: Tle spé
   year: 2024
@@ -62,13 +65,22 @@
 # --- Sujets officiels du bac (spécialité SVT) -----------------------------------
 
 - id: bac-2025-metropole-d1
-  title: Bac spé SVT 2025, métropole, jour 1 (17 juin 2025)
+  title: Bac spé SVT 2025, métropole, jour 1 (17 juin 2025), version en gros caractères
   type: exam
   level: Tle spé
   year: 2025
   code: 25-SVTJ1ME1
   url: https://eduscol.education.fr/document/70801/download
   file: bac_2025_metropole_d1.pdf
+
+- id: bac-2025-abroad-g1-d1
+  title: Bac spé SVT 2025, centres étrangers groupe 1, jour 1
+  type: exam
+  level: Tle spé
+  year: 2025
+  code: 25-SVTJ1G11
+  url: https://eduscol.education.fr/document/69382/download
+  file: bac_2025_abroad_g1_d1.pdf
 
 - id: bac-2024-metropole-d1
   title: Bac spé SVT 2024, métropole, jour 1 (19 juin 2024), version en gros caractères
@@ -80,12 +92,12 @@
   file: bac_2024_metropole_d1.pdf
 
 - id: bac-2024-metropole-d2
-  title: Bac spé SVT 2024, métropole, jour 2
+  title: Bac spé SVT 2024, métropole, jour 2, version en gros caractères
   type: exam
   level: Tle spé
   year: 2024
   code: 24-SVTJ2ME1
-  url: https://education.gouv.fr/media/195742/download
+  url: https://eduscol.education.fr/document/62488/download
   file: bac_2024_metropole_d2.pdf
 
 - id: bac-2024-metropole-september
@@ -141,11 +153,3 @@
   code: 24-SVTG11BIS
   url: https://eduscol.education.fr/document/59259/download
   file: bac_2024_abroad_g1_backup.pdf
-
-- id: bac-specimen-2021
-  title: Bac spé SVT, sujet spécimen 2021 (modèle de l'épreuve)
-  type: exam
-  level: Tle spé
-  year: 2021
-  url: https://eduscol.education.fr/media/3302/download
-  file: bac_specimen_2021.pdf
